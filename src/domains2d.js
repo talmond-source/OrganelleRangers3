@@ -10,7 +10,14 @@
    Art lives in src/domain/<id>/ (made by tools/prep_domain.py from the ChatGPT originals in src/art/domain/).
    A Ranger without domain art keeps the old Megaform scene (megas2d.js). */
 const DOMAIN_IMG = {};
-for (const id in (typeof DOMAIN_DATA !== "undefined" ? DOMAIN_DATA : {})) { DOMAIN_IMG[id] = {}; for (const k in DOMAIN_DATA[id]) { const im = new Image(); im.src = DOMAIN_DATA[id][k]; DOMAIN_IMG[id][k] = im; } }
+// a Ranger's domain art is fetched when they step into a fight (not all at start-up), to keep memory low on consoles
+const _domLoad = {};
+function domainArt(id) {
+  if (typeof DOMAIN_DATA === "undefined" || !DOMAIN_DATA[id]) return Promise.resolve();
+  if (!_domLoad[id]) { DOMAIN_IMG[id] = {}; _domLoad[id] = Promise.all(Object.entries(DOMAIN_DATA[id]).map(([k, src]) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = src; DOMAIN_IMG[id][k] = im; })));
+    if (id === "mitosis") domainArt("rna"); } // Mitosis's domain borrows RNA's smoke
+  return _domLoad[id];
+}
 const domImgReady = (id) => !!DOMAIN_IMG[id] && Object.values(DOMAIN_IMG[id]).every((im) => im.complete && im.naturalWidth > 0);
 const easeIn = (u) => u * u, easeOut = (u) => 1 - (1 - u) * (1 - u);
 const backOut = (u) => { const s = 1.9; u = clamp(u) - 1; return 1 + u * u * ((s + 1) * u + s); };

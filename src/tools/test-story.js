@@ -7,7 +7,7 @@ const [out, chArg] = process.argv.slice(2); const CH = +(chArg || 0);
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; p.on('pageerror', (e) => errs.push('PAGE ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
-  await p.goto('file://' + path.resolve(__dirname, '../../test.html') + '?nomovie');
+  await p.goto('http://localhost:8123/test.html?nomovie');
   await p.waitForFunction(() => typeof SPR !== 'undefined' && SPR.ready && APP.mode === 'press', null, { timeout: 120000 });
   let n = 0; const shot = async (name) => { await p.waitForTimeout(250); await p.screenshot({ path: `${out}/${String(++n).padStart(2, '0')}-${name}.png` }); };
   const key = async (k, wait = 120) => { await p.keyboard.press(k); await p.waitForTimeout(wait); };

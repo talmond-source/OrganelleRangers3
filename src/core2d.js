@@ -62,7 +62,8 @@ const VIEW = {
 /* ---------------- sprites: Cell Rescue art, rebuilt at fighting-game scale ---------------- */
 const SPR = { img: {}, port: {}, ready: false, extra: {}, motion: {}, flow: {} };
 const FIGHTER_H = 1.85; // metres, idle height
-function loadImage(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+// pictures are separate files now: try again a couple of times if a download hiccups
+function loadImage(src, tries = 3) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => (tries > 1 ? setTimeout(() => loadImage(src, tries - 1).then(res, rej), 700) : rej(new Error("could not load " + src))); i.src = src; }); }
 async function loadSprites(progress) {
   const ids = [...ROSTER.map((r) => r.id), "phage"]; let n = 0;
   for (const id of ids) {

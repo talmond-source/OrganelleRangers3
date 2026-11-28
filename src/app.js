@@ -189,6 +189,7 @@ const APP = {
     this.game = new Game(this.view, { p1: this.picks[0], p2: this.picks[1], c1, c2, stage });
     this.game.dmgMul = tr ? [1, 1] : [D.you * (boss ? 0.85 : 1), D.cpu * (boss ? 1.2 : 1)];
     if (tr) { this.game.training = true; this.game.timer = 99; }
+    domainArt(this.picks[0]); domainArt(this.picks[1]);
     HUD.setup(this.game); HUD.show(true); $id("announce").innerHTML = "";
     sideCards([{ id: this.picks[0], slot: 0 }]);
     $id("sideMode").textContent = tr ? "TRAINING" : !this.tower ? "STORY" : `TOWER ${floor + 1}/${this.tower.list.length} · ${D.name}`; this.acc = 0; this.setMusic("fight");

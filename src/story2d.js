@@ -8,7 +8,10 @@ const SPK = { NUCLEUS: "nucleus", RNA: "rna", RIBOSOME: "ribosome", "ROUGH ER": 
   ATP: "atp", SMOOTHER: "smoother", DNA: "dna", MITOSIS: "mitosis", CRISPR: "crispr", LYSOSOME: "lysosome", PHAGE: "phage" };
 const SPK_NAME = { SMOOTHER: "SMOOTH ER", MITO: "MITOCHONDRIA", PHAGE: "THE PHAGE" };
 const STORY_IMG = {};
-function storyArt() { for (const [k, src] of Object.entries(typeof STORY_DATA === "undefined" ? {} : STORY_DATA)) { const im = new Image(); im.src = src; STORY_IMG[k] = im; } }
+function storyArt() {} // story pictures load a chapter at a time (SM.chapterArt), not at start-up
+const _storyLoad = {};
+function storyImg(k) { if (typeof STORY_DATA === "undefined" || !STORY_DATA[k]) return Promise.resolve();
+  return (_storyLoad[k] = _storyLoad[k] || new Promise((res) => { const im = new Image(); im.onload = () => { STORY_IMG[k] = im; res(); }; im.onerror = () => res(); im.src = STORY_DATA[k]; })); }
 const smEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const smName = (id) => (id === "phage" ? "The Phage" : (BYID[id] ? BYID[id].name.replace(" Ranger", "") : id));
 
@@ -60,6 +63,7 @@ const SM = {
     try {
       while (!this.S.done) {
         const S = this.S, ch = STORY[S.ch], n = S.ch + 1;
+        await A(this.chapterArt(S.ch));
         if (S.stage === "open") {
           if (ch.actTitle) await A(this.card(ch.actTitle.split(" · ")[0], ch.actTitle.split(" · ")[1] || "", "act"));
           await A(this.card(ch.finale ? "FINALE" : "CHAPTER " + n, ch.title, "chap"));
@@ -88,6 +92,10 @@ const SM = {
     this.menuKeys(["smNextGo", "smNextStop"]); }); },
 
   music() { if (!AUDIO.music || AUDIO.music.kind !== "menu") APP.setMusic("menu"); },
+  // this chapter's pictures (waited for, up to 10 s) and the next chapter's (in the background); older ones are let go to save memory
+  chapterArt(i) { const keys = (c) => (c ? [...c.open, c.mid, c.end].map((p) => p.img) : []), now = new Set(keys(STORY[i])), next = keys(STORY[i + 1]);
+    for (const k of Object.keys(STORY_IMG)) if (!now.has(k) && !next.includes(k)) { delete STORY_IMG[k]; delete _storyLoad[k]; }
+    next.forEach(storyImg); return Promise.race([Promise.all([...now].map(storyImg)), new Promise((r) => setTimeout(r, 10000))]); },
   /* a full-screen title card */
   card(top, title, kind) { return new Promise((res) => { APP.mode = "story"; this.music(); this.show("smTitle"); const el = this.el("smTitle"); el.className = "sp " + kind;
     this.el("smTitleTop").textContent = top; this.el("smTitleMain").textContent = title; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); AUDIO.sfx(kind === "act" ? "boom" : "confirm");
@@ -165,7 +173,7 @@ const SM = {
     this.el("smPreR").classList.toggle("inf", fo !== "phage");
     this.el("smPreGo").onclick = () => { AUDIO.sfx("confirm"); res(); }; this.menuKeys(["smPreGo"]); }); },
   me(ch) { return ch.player === "choose" ? this.S.pick : ch.player; },
-  fight(ch, n) { return new Promise((res) => {
+  fight(ch, n) { return domainArt(this.me(ch)).then(() => new Promise((res) => {
     this.show(null); this.keyNav = null; const S = this.S, losses = S.losses[ch.id + n] || 0, me = this.me(ch);
     APP.picks = [me, ch.foe]; APP.tower = null; APP.gameMode = "story"; APP.diff = 1;
     APP.storyFight = { ch, n, res, losses, asked: 0, pending: false, cine: false };
@@ -176,7 +184,7 @@ const SM = {
     if (ch.foe !== "phage") b.infected = true;
     if (n === 2) { b.hp = 60; b.dispHp = b.ghostHp = 60; g.onBarBreak = (def) => { if (def === b) this.megaAsk(); }; g.noKO = (def) => def === b && !APP.storyFight.cine; }
     $id("sideMode").textContent = `STORY · ${ch.finale ? "FINALE" : "CH " + (S.ch + 1)} · BATTLE ${n}`;
-  }); },
+  })); },
   // called by the app each frame of a story fight
   tick(g) { const F = APP.storyFight; if (!F) return; g.timer = 99; g.f[0].meter = g.f[1].meter = 0;
     const b = g.f[1]; if (F.n === 2 && F.asked > 0 && !F.pending && !F.cine && g.phase === "fight" && b.bars === 1 && b.hp <= 45 && !["cine", "intro", "ko"].includes(b.state)) this.megaAsk(); },

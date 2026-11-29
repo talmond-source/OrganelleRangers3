@@ -198,7 +198,7 @@ const STORY = [
     "It works because the membrane is a fluid bilayer: its phospholipids drift and reseal." ] },
   end: { img: "membrane-b", side: 1, lines: [["CYTOPLASM", "Those deliveries all went one place: Mitochondria. The virus needs power."], ["MEMBRANE", "Then the power plant is next."]] },
   quiz: [
-    { d: "membrane", o: { mode: "channel", outside: 8, inside: 2 }, q: "There is more glucose outside than inside. Which way does it move through this channel?",
+    { d: "membrane", o: { mode: "channel", outside: 8, inside: 2 }, q: "There is more glucose outside than inside. Which way does it move through this transport protein?",
       c: ["Into the cell, from high to low concentration", "Out of the cell", "It doesn't move"], a: 0,
       why: "In diffusion, molecules move from high to low concentration. No energy is needed." },
     { d: "membrane", o: { mode: "pump", outside: 2, inside: 8 }, q: "The cell needs MORE of a molecule it already has plenty of inside. How can it bring more in?",

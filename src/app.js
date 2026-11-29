@@ -214,6 +214,10 @@ const APP = {
   /* ---------- keyboard navigation for menus ---------- */
   selHintText() { $id("selHint").textContent = typeof PAD !== "undefined" && PAD.active ? "STICK OR D-PAD TO VIEW · A TO LOCK IN · B: BACK" : TOUCH ? "TAP A RANGER TO VIEW · TAP AGAIN TO LOCK IN" : "CLICK OR ARROWS TO VIEW · CLICK AGAIN, ENTER OR Z TO LOCK IN · ESC: BACK"; },
   key(e) {
+    // Edge on Xbox (and some TV browsers) report controller presses as their own key names; outside fights treat them as menu keys
+    const GP = { GamepadA: "Enter", GamepadB: "Escape", GamepadMenu: "Enter", GamepadView: "Escape", GamepadDPadUp: "ArrowUp", GamepadDPadDown: "ArrowDown", GamepadDPadLeft: "ArrowLeft", GamepadDPadRight: "ArrowRight",
+      GamepadLeftThumbstickUp: "ArrowUp", GamepadLeftThumbstickDown: "ArrowDown", GamepadLeftThumbstickLeft: "ArrowLeft", GamepadLeftThumbstickRight: "ArrowRight" };
+    if (GP[e.key] && this.mode !== "fight") { const code = GP[e.key]; if (typeof PAD !== "undefined") document.body.classList.add("pad"); e.preventDefault(); return this.key({ code, key: code, repeat: e.repeat, target: window, preventDefault() {} }); }
     const c = e.code; const up = c === "ArrowUp", dn = c === "ArrowDown", lf = c === "ArrowLeft", rt = c === "ArrowRight";
     const ok = c === "Enter" || c === "KeyZ" || c === "Space", back = c === "Escape" || c === "Backspace";
     if (this.mode === "movie") return;

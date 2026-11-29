@@ -67,7 +67,9 @@ def esc(s):
         elif o < 0x10000: out.append('\\u%04x' % o)
         else: o -= 0x10000; out.append('\\u%04x\\u%04x' % (0xD800 + (o >> 10), 0xDC00 + (o & 0x3FF)))
     return ''.join(out)
-page = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n' + head + '</head><body>\n' + open('body.html').read() + '\n<script>\n' + data_js + '</script>\n<script>\n' + esc(js) + '\n</script>\n</body></html>\n'
+import re as _re
+BUILD = _re.search(r'organelle-rangers-3-(v\d+)', open('../sw.js').read()).group(1)
+page = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n' + head + '</head><body>\n' + open('body.html').read().replace('%BUILD%', BUILD) + '\n<script>\n' + data_js + '</script>\n<script>\n' + esc(js) + '\n</script>\n</body></html>\n'
 open('../test.html' if LOCAL else '../index.html', 'w').write(page)
 # the offline cache list (sw.js) gets the current picture files
 sw = open('../sw.js').read(); import re

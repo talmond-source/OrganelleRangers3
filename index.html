@@ -328,6 +328,7 @@ body.smui #pad{display:none!important}
 #smQuit{position:absolute;top:1cqw;right:1cqw;z-index:3;font:400 .95cqw var(--px);color:var(--mute);background:rgba(10,8,18,.85);border:.18cqw solid #3a3058;padding:.6cqw .9cqw;cursor:pointer} #smQuit:hover{color:#fff;border-color:var(--gold)} #smQuit small{font-size:.7cqw;opacity:.6;margin-left:.4cqw} body.touch #smQuit small{display:none}
 @media (orientation: portrait){ body.touch.smui::after{content:"\21BB  TURN YOUR PHONE SIDEWAYS\A FOR BIGGER STORY TEXT";white-space:pre;position:fixed;left:0;right:0;top:55%;text-align:center;font:12px/2 var(--px);color:var(--mute);animation:blink 1.4s steps(2) infinite} }
 #smDiff b{color:#7dff7a;font-weight:400} #smDiff.hard b{color:var(--red)}
+#buildTag{position:absolute;right:.8cqw;bottom:.6cqw;z-index:20;font:400 .8cqw var(--px);color:rgba(255,255,255,.35);pointer-events:none}
 #smNarr{position:absolute;left:8cqw;right:8cqw;bottom:2.4cqw;z-index:9;padding:1.2cqw 1.8cqw;background:rgba(8,6,16,.92);border:.3cqw solid var(--gold);cursor:pointer;font-family:var(--ui)}
 #smNarr b{font-family:var(--px);font-size:1.1cqw;color:var(--gold);font-weight:400} #smNarrT{margin:.6cqw 0 0;font-size:2.2cqw;font-weight:700;line-height:1.35;color:#fff}
 #smNarrMore{margin-top:.5cqw;font-family:var(--px);font-size:.9cqw;color:var(--mute);animation:blink 1s steps(2) infinite}
@@ -411,6 +412,7 @@ body.smui #pad{display:none!important}
       </div>
       <!-- pause -->
       <div class="menu res" id="pause" hidden><div class="card"><h2>PAUSED</h2><div class="mlist" id="pauseList" style="margin:0 auto"><button class="mbtn" data-p="resume">RESUME</button><button class="mbtn" data-p="dummy">TRAINING DUMMY: <small id="dumMode"></small></button><button class="mbtn" data-p="moves">MOVE LIST</button><button class="mbtn" data-p="select">CHARACTER SELECT</button><button class="mbtn" data-p="menu">MAIN MENU</button></div></div></div>
+      <div id="buildTag">v16</div>
       <!-- story mode ("Hijacked"): story2d.js -->
       <div id="story" hidden>
         <button id="smQuit" hidden>☰ SAVE &amp; STORY MAP <small>ESC</small></button>
@@ -2586,7 +2588,7 @@ const PAD = (() => {
   const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
   const DIRS = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
   const HOLD = { punch: "PadPunch", kick: "PadKick", special: "PadSpecial", ult: "PadUlt" };
-  let prev = {}, dirPrev = {}, repeatAt = {}, active = false, index = -1;
+  let prev = {}, dirPrev = {}, repeatAt = {}, active = false, index = -1, qWas = false;
   const S = { connected: false, active: false, name: "" };
 
   const btn = (gp, i) => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
@@ -2615,9 +2617,14 @@ const PAD = (() => {
   }
   function poll() {
     const gp = pick(); if (!gp) return;
-    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, dz = 0.45;
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, dz = 0.45, std = gp.mapping === "standard";
     const dir = { up: btn(gp, B.UP) || ay < -dz, down: btn(gp, B.DOWN) || ay > dz, left: btn(gp, B.LEFT) || ax < -dz, right: btn(gp, B.RIGHT) || ax > dz };
-    const now = {}; for (const k in B) now[k] = btn(gp, B[k]);
+    // controllers the browser doesn't recognise often report the d-pad as one "hat" axis (axis 9: -1 = up, then clockwise in 2/7 steps)
+    const hat = !std && gp.axes.length > 9 ? gp.axes[9] : 2;
+    const hk = (hat + 1) * 3.5, h = Math.round(hk);
+    if (h >= 0 && h <= 7 && Math.abs(hk - h) < 0.15) { if (h === 7 || h <= 1) dir.up = true; if (h >= 1 && h <= 3) dir.right = true; if (h >= 3 && h <= 5) dir.down = true; if (h >= 5 && h <= 7) dir.left = true; }
+    const now = {}; for (const k in B) now[k] = btn(gp, B[k]); for (let i = 0; i < 10; i++) now["b" + i] = btn(gp, i);
+    if (!S.seen) { S.seen = true; const tag = document.getElementById("buildTag"); if (tag) tag.textContent += " \u00b7 pad " + (std ? "std" : "raw " + gp.buttons.length + "/" + gp.axes.length); }
     const anyNow = Object.values(now).some(Boolean) || Object.values(dir).some(Boolean);
     if (anyNow) setUsing(true);
     if (!active) { prev = now; dirPrev = dir; return; }
@@ -2631,6 +2638,19 @@ const PAD = (() => {
     const hold = { punch: now.A, kick: now.B, special: now.X || now.LB || now.LT, ult: now.Y || now.RB || now.RT };
     for (const k in HOLD) { if (hold[k] && fighting) KEYS.add(HOLD[k]); else KEYS.delete(HOLD[k]); }
 
+    // a story question on screen (also the ones that pop up mid-fight): drive it directly, not through key events
+    if (typeof SM !== "undefined" && SM.qOpen && SM.qOpen()) {
+      const t = performance.now();
+      if (!qWas) for (const k in DIRS) repeatAt[k] = 0; // a direction still held from the fight does nothing until it is pressed again (no accidental answers)
+      qWas = true;
+      for (const k in DIRS) { const d = k === "down" || k === "right" ? 1 : -1;
+        if (dir[k] && !dirPrev[k]) { SM.qInput(d); repeatAt[k] = t + 380; }
+        else if (dir[k] && repeatAt[k] && t >= repeatAt[k]) { SM.qInput(d); repeatAt[k] = t + 160; } }
+      const conf = std ? edge("A") || edge("START") || edge("X") : [0, 1, 2, 3, 9].some((i) => now["b" + i] && !prev["b" + i]);
+      if (conf) SM.qInput(0);
+      prev = now; dirPrev = dir; return;
+    }
+    qWas = false;
     if (fighting) { if (edge("START") || edge("VIEW")) send("Escape"); else if (edge("A") && typeof SM !== "undefined" && SM.narrNext) send("Enter"); } // A continues a story megaform's teaching caption
     else {
       // menus: one press per tap, auto-repeat when a direction is held
@@ -5836,7 +5856,7 @@ const SM = {
     this.el("smQTag").textContent = kind === "check" ? "CHECK-IN" : "MEGAFORM LOCK \u00b7 ANSWER TO FIRE " + ch.mega.name.toUpperCase();
     this.el("smQWho").textContent = smName(ch.player === "choose" ? this.S.pick || "nucleus" : ch.player).toUpperCase();
     drawDiagram(this.el("smQFig"), q.d, q.o || {}); this.el("smQText").textContent = q.q;
-    const list = this.el("smQAns"), fb = this.el("smQFb"); list.innerHTML = ""; fb.hidden = true; fb.className = "fb";
+    const list = this.el("smQAns"), fb = this.el("smQFb"); list.innerHTML = ""; fb.hidden = true; fb.className = "fb"; fb.innerHTML = ""; // (the last question's Continue button must not survive into this one)
     const rec = { ch: this.S.ch, kind, q: q.q, tries: 0, first: null, right: false, time: new Date().toISOString() }; let solved = false;
     const answer = (b, orig) => {
       if (solved || b.disabled) return; if (rec.first === null) rec.first = q.c[orig];
@@ -5978,10 +5998,7 @@ const SM = {
     if (back && this.abort && APP.mode === "story" && this.el("smMap").hidden && this.el("smNext").hidden) { AUDIO.sfx("confirm"); this.abort(); e.preventDefault(); return; }
     if (/^Digit[1-4]$/.test(c) && !this.el("smQ").hidden) { this.qAnswer && this.qAnswer(+c.slice(5) - 1); e.preventDefault(); return; }
     if (!this.el("smQ").hidden) { e.preventDefault(); if (e.repeat) return;
-      const go = this.el("smQFb").querySelector("button");
-      if (ok && go) { if (performance.now() - this.qT > 600) go.click(); return; } // continue: just a short pause so the explanation isn't skipped by accident
-      const t = performance.now(); if (this.qLast && this.qLast.c === c && t - this.qLast.t < 70) return; this.qLast = { c, t }; // one press reported twice (browser + controller) counts once
-      if (c === "ArrowDown" || c === "ArrowRight") { this.qMove(1); AUDIO.sfx("move"); } else if (c === "ArrowUp" || c === "ArrowLeft") { this.qMove(-1); AUDIO.sfx("move"); } else if (ok) this.qPick();
+      if (c === "ArrowDown" || c === "ArrowRight") this.qInput(1); else if (c === "ArrowUp" || c === "ArrowLeft") this.qInput(-1); else if (ok) this.qInput(0);
       return; }
     if (this.wait && ok && !e.repeat) { this.wait(); e.preventDefault(); return; }
     if (this.keyNav) { const N = this.keyNav;
@@ -5989,6 +6006,17 @@ const SM = {
       else if (c === "ArrowUp" || c === "ArrowLeft") { N.i = (N.i + N.ids.length - 1) % N.ids.length; this.markNav(); AUDIO.sfx("move"); e.preventDefault(); }
       else if (ok && !e.repeat) { this.el(N.ids[N.i]).click(); e.preventDefault(); }
       else if (back && !this.el("smMap").hidden) this.leave(); }
+  },
+  // the question screen's one way in, shared by the keyboard and the controller (gamepad.js calls it directly, so a
+  // controller never depends on key events). d: +1 / -1 move the highlight, 0 = A / Enter
+  qOpen() { return !!this.qMove && !this.el("story").hidden && !this.el("smQ").hidden; },
+  qInput(d) {
+    if (!this.qOpen()) return false;
+    const t = performance.now(); if (this.qLast && this.qLast.d === d && t - this.qLast.t < 110) return true; this.qLast = { d, t }; // one press reported twice (browser + controller) counts once
+    const fb = this.el("smQFb"), go = !fb.hidden && fb.querySelector("button");
+    if (go) { if (d === 0 && t - this.qT > 600) go.click(); return true; } // answered: A continues, after a short pause so the explanation isn't skipped by accident
+    if (d) { this.qMove(d); AUDIO.sfx("move"); } else this.qPick();
+    return true;
   },
   click(e) { if (e.target.closest("button,input,.ans")) return; if (this.wait) this.wait(); },
 };
@@ -6224,6 +6252,10 @@ const APP = {
   /* ---------- keyboard navigation for menus ---------- */
   selHintText() { $id("selHint").textContent = typeof PAD !== "undefined" && PAD.active ? "STICK OR D-PAD TO VIEW \u00b7 A TO LOCK IN \u00b7 B: BACK" : TOUCH ? "TAP A RANGER TO VIEW \u00b7 TAP AGAIN TO LOCK IN" : "CLICK OR ARROWS TO VIEW \u00b7 CLICK AGAIN, ENTER OR Z TO LOCK IN \u00b7 ESC: BACK"; },
   key(e) {
+    // Edge on Xbox (and some TV browsers) report controller presses as their own key names; outside fights treat them as menu keys
+    const GP = { GamepadA: "Enter", GamepadB: "Escape", GamepadMenu: "Enter", GamepadView: "Escape", GamepadDPadUp: "ArrowUp", GamepadDPadDown: "ArrowDown", GamepadDPadLeft: "ArrowLeft", GamepadDPadRight: "ArrowRight",
+      GamepadLeftThumbstickUp: "ArrowUp", GamepadLeftThumbstickDown: "ArrowDown", GamepadLeftThumbstickLeft: "ArrowLeft", GamepadLeftThumbstickRight: "ArrowRight" };
+    if (GP[e.key] && this.mode !== "fight") { const code = GP[e.key]; if (typeof PAD !== "undefined") document.body.classList.add("pad"); e.preventDefault(); return this.key({ code, key: code, repeat: e.repeat, target: window, preventDefault() {} }); }
     const c = e.code; const up = c === "ArrowUp", dn = c === "ArrowDown", lf = c === "ArrowLeft", rt = c === "ArrowRight";
     const ok = c === "Enter" || c === "KeyZ" || c === "Space", back = c === "Escape" || c === "Backspace";
     if (this.mode === "movie") return;

@@ -133,7 +133,7 @@ const SM = {
     this.el("smQTag").textContent = kind === "check" ? "CHECK-IN" : "MEGAFORM LOCK · ANSWER TO FIRE " + ch.mega.name.toUpperCase();
     this.el("smQWho").textContent = smName(ch.player === "choose" ? this.S.pick || "nucleus" : ch.player).toUpperCase();
     drawDiagram(this.el("smQFig"), q.d, q.o || {}); this.el("smQText").textContent = q.q;
-    const list = this.el("smQAns"), fb = this.el("smQFb"); list.innerHTML = ""; fb.hidden = true; fb.className = "fb";
+    const list = this.el("smQAns"), fb = this.el("smQFb"); list.innerHTML = ""; fb.hidden = true; fb.className = "fb"; fb.innerHTML = ""; // (the last question's Continue button must not survive into this one)
     const rec = { ch: this.S.ch, kind, q: q.q, tries: 0, first: null, right: false, time: new Date().toISOString() }; let solved = false;
     const answer = (b, orig) => {
       if (solved || b.disabled) return; if (rec.first === null) rec.first = q.c[orig];
@@ -275,10 +275,7 @@ const SM = {
     if (back && this.abort && APP.mode === "story" && this.el("smMap").hidden && this.el("smNext").hidden) { AUDIO.sfx("confirm"); this.abort(); e.preventDefault(); return; }
     if (/^Digit[1-4]$/.test(c) && !this.el("smQ").hidden) { this.qAnswer && this.qAnswer(+c.slice(5) - 1); e.preventDefault(); return; }
     if (!this.el("smQ").hidden) { e.preventDefault(); if (e.repeat) return;
-      const go = this.el("smQFb").querySelector("button");
-      if (ok && go) { if (performance.now() - this.qT > 600) go.click(); return; } // continue: just a short pause so the explanation isn't skipped by accident
-      const t = performance.now(); if (this.qLast && this.qLast.c === c && t - this.qLast.t < 70) return; this.qLast = { c, t }; // one press reported twice (browser + controller) counts once
-      if (c === "ArrowDown" || c === "ArrowRight") { this.qMove(1); AUDIO.sfx("move"); } else if (c === "ArrowUp" || c === "ArrowLeft") { this.qMove(-1); AUDIO.sfx("move"); } else if (ok) this.qPick();
+      if (c === "ArrowDown" || c === "ArrowRight") this.qInput(1); else if (c === "ArrowUp" || c === "ArrowLeft") this.qInput(-1); else if (ok) this.qInput(0);
       return; }
     if (this.wait && ok && !e.repeat) { this.wait(); e.preventDefault(); return; }
     if (this.keyNav) { const N = this.keyNav;
@@ -286,6 +283,17 @@ const SM = {
       else if (c === "ArrowUp" || c === "ArrowLeft") { N.i = (N.i + N.ids.length - 1) % N.ids.length; this.markNav(); AUDIO.sfx("move"); e.preventDefault(); }
       else if (ok && !e.repeat) { this.el(N.ids[N.i]).click(); e.preventDefault(); }
       else if (back && !this.el("smMap").hidden) this.leave(); }
+  },
+  // the question screen's one way in, shared by the keyboard and the controller (gamepad.js calls it directly, so a
+  // controller never depends on key events). d: +1 / -1 move the highlight, 0 = A / Enter
+  qOpen() { return !!this.qMove && !this.el("story").hidden && !this.el("smQ").hidden; },
+  qInput(d) {
+    if (!this.qOpen()) return false;
+    const t = performance.now(); if (this.qLast && this.qLast.d === d && t - this.qLast.t < 110) return true; this.qLast = { d, t }; // one press reported twice (browser + controller) counts once
+    const fb = this.el("smQFb"), go = !fb.hidden && fb.querySelector("button");
+    if (go) { if (d === 0 && t - this.qT > 600) go.click(); return true; } // answered: A continues, after a short pause so the explanation isn't skipped by accident
+    if (d) { this.qMove(d); AUDIO.sfx("move"); } else this.qPick();
+    return true;
   },
   click(e) { if (e.target.closest("button,input,.ans")) return; if (this.wait) this.wait(); },
 };

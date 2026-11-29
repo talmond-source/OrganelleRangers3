@@ -12,7 +12,7 @@ const PAD = (() => {
   const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
   const DIRS = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
   const HOLD = { punch: "PadPunch", kick: "PadKick", special: "PadSpecial", ult: "PadUlt" };
-  let prev = {}, dirPrev = {}, repeatAt = {}, active = false, index = -1;
+  let prev = {}, dirPrev = {}, repeatAt = {}, active = false, index = -1, qWas = false;
   const S = { connected: false, active: false, name: "" };
 
   const btn = (gp, i) => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
@@ -41,9 +41,14 @@ const PAD = (() => {
   }
   function poll() {
     const gp = pick(); if (!gp) return;
-    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, dz = 0.45;
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, dz = 0.45, std = gp.mapping === "standard";
     const dir = { up: btn(gp, B.UP) || ay < -dz, down: btn(gp, B.DOWN) || ay > dz, left: btn(gp, B.LEFT) || ax < -dz, right: btn(gp, B.RIGHT) || ax > dz };
-    const now = {}; for (const k in B) now[k] = btn(gp, B[k]);
+    // controllers the browser doesn't recognise often report the d-pad as one "hat" axis (axis 9: -1 = up, then clockwise in 2/7 steps)
+    const hat = !std && gp.axes.length > 9 ? gp.axes[9] : 2;
+    const hk = (hat + 1) * 3.5, h = Math.round(hk);
+    if (h >= 0 && h <= 7 && Math.abs(hk - h) < 0.15) { if (h === 7 || h <= 1) dir.up = true; if (h >= 1 && h <= 3) dir.right = true; if (h >= 3 && h <= 5) dir.down = true; if (h >= 5 && h <= 7) dir.left = true; }
+    const now = {}; for (const k in B) now[k] = btn(gp, B[k]); for (let i = 0; i < 10; i++) now["b" + i] = btn(gp, i);
+    if (!S.seen) { S.seen = true; const tag = document.getElementById("buildTag"); if (tag) tag.textContent += " · pad " + (std ? "std" : "raw " + gp.buttons.length + "/" + gp.axes.length); }
     const anyNow = Object.values(now).some(Boolean) || Object.values(dir).some(Boolean);
     if (anyNow) setUsing(true);
     if (!active) { prev = now; dirPrev = dir; return; }
@@ -57,6 +62,19 @@ const PAD = (() => {
     const hold = { punch: now.A, kick: now.B, special: now.X || now.LB || now.LT, ult: now.Y || now.RB || now.RT };
     for (const k in HOLD) { if (hold[k] && fighting) KEYS.add(HOLD[k]); else KEYS.delete(HOLD[k]); }
 
+    // a story question on screen (also the ones that pop up mid-fight): drive it directly, not through key events
+    if (typeof SM !== "undefined" && SM.qOpen && SM.qOpen()) {
+      const t = performance.now();
+      if (!qWas) for (const k in DIRS) repeatAt[k] = 0; // a direction still held from the fight does nothing until it is pressed again (no accidental answers)
+      qWas = true;
+      for (const k in DIRS) { const d = k === "down" || k === "right" ? 1 : -1;
+        if (dir[k] && !dirPrev[k]) { SM.qInput(d); repeatAt[k] = t + 380; }
+        else if (dir[k] && repeatAt[k] && t >= repeatAt[k]) { SM.qInput(d); repeatAt[k] = t + 160; } }
+      const conf = std ? edge("A") || edge("START") || edge("X") : [0, 1, 2, 3, 9].some((i) => now["b" + i] && !prev["b" + i]);
+      if (conf) SM.qInput(0);
+      prev = now; dirPrev = dir; return;
+    }
+    qWas = false;
     if (fighting) { if (edge("START") || edge("VIEW")) send("Escape"); else if (edge("A") && typeof SM !== "undefined" && SM.narrNext) send("Enter"); } // A continues a story megaform's teaching caption
     else {
       // menus: one press per tap, auto-repeat when a direction is held

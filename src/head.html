@@ -303,6 +303,7 @@ body.smui #pad{display:none!important}
 .ans .k{flex:none;width:2.4cqw;height:2.4cqw;display:grid;place-items:center;font-family:var(--px);font-size:1cqw;background:#2c2546;color:var(--gold)}
 .ans:hover:not(:disabled),.ans:focus-visible{border-color:var(--gold);outline:0} .ans:disabled{cursor:default}
 .ans.sel:not(:disabled){border-color:var(--gold);box-shadow:0 0 0 .2cqw var(--gold),0 0 1.4cqw -.2cqw var(--gold);background:#221b3d}
+#smQHint{font:700 1.5cqw var(--ui);color:var(--mute);margin-top:.6cqw} #smQHint.show{color:var(--gold);animation:smShake .35s} body.pad #smQHint .gpad{display:inline} @keyframes smShake{25%{transform:translateX(-.5cqw)}75%{transform:translateX(.5cqw)}}
 .ans.bad{border-color:var(--red);background:#3a1218;opacity:.75} .ans.good{border-color:#5be37a;background:#123a20}
 .fb{margin-top:1cqw;padding:1cqw 1.2cqw;border-left:.45cqw solid var(--cyan);background:#0f0d1a;display:flex;flex-direction:column;gap:.8cqw}
 .fb p{font-size:1.6cqw!important} .fb .small{font-size:1.4cqw!important;color:var(--mute)} .fb.hit{border-color:#5be37a} .fb.miss{border-color:var(--red)}

@@ -143,7 +143,7 @@ const SM = {
           solved = true; mark(); this.qT = performance.now(); [...list.children].forEach((x) => (x.disabled = true)); fb.className = "fb miss";
           fb.innerHTML = `<p><b>Not quite.</b> ${smEsc(q.why)}</p><p class="small">The megaform fizzles. ${smEsc(smName(ch.foe))} recovers some health. Wear them down again for a new question.</p>`;
           const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = "BACK TO THE FIGHT"; nx.onclick = () => { this.record(rec, opts); res(false); }; fb.appendChild(nx); nx.focus(); return; }
-        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; this.qMove(1); return; }
+        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; sel = -1; mark(); return; }
       solved = true; mark(); rec.solved = true; b.classList.add("good"); [...list.children].forEach((x) => (x.disabled = true)); rec.right = rec.tries === 0; AUDIO.sfx("confirm");
       fb.className = "fb hit"; fb.innerHTML = `<p><b>${rec.tries ? "That's it." : "Correct!"}</b> ${smEsc(q.why)}</p>`;
       this.qT = performance.now(); const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = kind === "mega" ? "FIRE THE MEGAFORM!" : "CONTINUE"; nx.onclick = () => { this.record(rec, opts); res(true); }; fb.appendChild(nx); nx.focus();
@@ -151,11 +151,12 @@ const SM = {
     order.forEach((orig, n) => { const b = document.createElement("button"); b.className = "ans"; b.innerHTML = `<span class="k">${n + 1}</span><span>${smEsc(q.c[orig])}</span>`; b.onclick = () => answer(b, orig);
       b.onpointerenter = () => { if (!b.disabled) { sel = n; mark(); } }; list.appendChild(b); });
     // a highlighted answer that the arrows / d-pad move and Enter / A picks (controllers have no mouse)
-    let sel = 0; const mark = () => [...list.children].forEach((b, i) => b.classList.toggle("sel", i === sel && !solved));
-    this.qMove = (d) => { const n = list.children.length; for (let k = 0; k < n; k++) { sel = (sel + d + n) % n; if (!list.children[sel].disabled) break; } mark(); };
-    this.qPick = () => { const b = list.children[sel]; if (b && !b.disabled) b.click(); };
+    // nothing is highlighted until the player chooses, so buttons still being pressed from the fight can never pick an answer
+    let sel = -1; const mark = () => [...list.children].forEach((b, i) => b.classList.toggle("sel", i === sel && !solved));
+    this.qMove = (d) => { const n = list.children.length; if (sel < 0) sel = d > 0 ? -1 : 0; for (let k = 0; k < n; k++) { sel = (sel + d + n) % n; if (!list.children[sel].disabled) break; } mark(); this.el("smQHint").classList.remove("show"); };
+    this.qPick = () => { const b = list.children[sel]; if (b && !b.disabled) b.click(); else { const h = this.el("smQHint"); h.classList.remove("show"); void h.offsetWidth; h.classList.add("show"); } };
     this.qAnswer = (n) => { const b = list.children[n]; if (b) { sel = n; b.click(); } };
-    this.qT = performance.now(); mark();
+    this.qT = performance.now(); this.el("smQHint").classList.remove("show"); mark();
   }); },
   // the first attempt at each question slot is what's scored; later megaform questions in the same fight are logged as retries
   record(rec, opts) { if (opts.retry || this.S.answers.some((x) => !x.retry && x.ch === rec.ch && x.kind === rec.kind)) rec.retry = true; this.S.answers.push(rec); this.store(); },
@@ -274,11 +275,9 @@ const SM = {
     if (back && this.abort && APP.mode === "story" && this.el("smMap").hidden && this.el("smNext").hidden) { AUDIO.sfx("confirm"); this.abort(); e.preventDefault(); return; }
     if (/^Digit[1-4]$/.test(c) && !this.el("smQ").hidden) { this.qAnswer && this.qAnswer(+c.slice(5) - 1); e.preventDefault(); return; }
     if (!this.el("smQ").hidden) { e.preventDefault(); if (e.repeat) return;
-      // a button still being mashed from the fight can't pick an answer: presses only count once the screen has been up
-      // a moment AND the player has stopped pressing for a beat (every ignored press restarts that beat)
       const go = this.el("smQFb").querySelector("button");
       if (ok && go) { if (performance.now() - this.qT > 600) go.click(); return; } // continue: just a short pause so the explanation isn't skipped by accident
-      if (ok) { const t = performance.now(), mashing = t - (this.qOk || 0) < 450; this.qOk = t; if (t - this.qT < 900 || mashing) return; }
+      const t = performance.now(); if (this.qLast && this.qLast.c === c && t - this.qLast.t < 70) return; this.qLast = { c, t }; // one press reported twice (browser + controller) counts once
       if (c === "ArrowDown" || c === "ArrowRight") { this.qMove(1); AUDIO.sfx("move"); } else if (c === "ArrowUp" || c === "ArrowLeft") { this.qMove(-1); AUDIO.sfx("move"); } else if (ok) this.qPick();
       return; }
     if (this.wait && ok && !e.repeat) { this.wait(); e.preventDefault(); return; }

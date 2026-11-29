@@ -57,7 +57,7 @@ const PAD = (() => {
     const hold = { punch: now.A, kick: now.B, special: now.X || now.LB || now.LT, ult: now.Y || now.RB || now.RT };
     for (const k in HOLD) { if (hold[k] && fighting) KEYS.add(HOLD[k]); else KEYS.delete(HOLD[k]); }
 
-    if (fighting) { if (edge("START") || edge("VIEW")) send("Escape"); }
+    if (fighting) { if (edge("START") || edge("VIEW")) send("Escape"); else if (edge("A") && typeof SM !== "undefined" && SM.narrNext) send("Enter"); } // A continues a story megaform's teaching caption
     else {
       // menus: one press per tap, auto-repeat when a direction is held
       const t = performance.now();

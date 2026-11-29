@@ -213,7 +213,7 @@ body.cine #introCap{bottom:11%} body.cine #introName{bottom:12%}
 #movesBack{font-family:var(--bn);font-size:24px;letter-spacing:.08em;padding:10px;border:0;background:linear-gradient(90deg,#c8a012,#ff7a18);color:#fff}
 [data-p="moves"]{display:none}
 /* ---------- touch layout: screen on top, GBA-style pad underneath ---------- */
-.gpad{display:none} body.pad .kb{display:none} body.pad .gpad{display:block}
+.gpad{display:none} body.pad .kb{display:none} body.pad .gpad{display:block} body.pad .smtap .gpad,body.pad #smNarrMore .gpad{display:inline}
 kbd.gp,.gpb{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;padding:0;border-radius:50%;font-weight:900;color:#0b0b14;border:0}
 kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x,.gpb.x{background:#3fa4ff} kbd.gp.y,.gpb.y{background:#ffd21f}
 body.touch{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -310,6 +310,7 @@ body.smui #pad{display:none!important}
 .ans{display:flex;align-items:center;gap:1cqw;text-align:left;font:700 1.75cqw/1.2 var(--ui);color:#fff;background:#16122a;border:.22cqw solid #3a3058;padding:.8cqw 1cqw;cursor:pointer}
 .ans .k{flex:none;width:2.4cqw;height:2.4cqw;display:grid;place-items:center;font-family:var(--px);font-size:1cqw;background:#2c2546;color:var(--gold)}
 .ans:hover:not(:disabled),.ans:focus-visible{border-color:var(--gold);outline:0} .ans:disabled{cursor:default}
+.ans.sel:not(:disabled){border-color:var(--gold);box-shadow:0 0 0 .2cqw var(--gold),0 0 1.4cqw -.2cqw var(--gold);background:#221b3d}
 .ans.bad{border-color:var(--red);background:#3a1218;opacity:.75} .ans.good{border-color:#5be37a;background:#123a20}
 .fb{margin-top:1cqw;padding:1cqw 1.2cqw;border-left:.45cqw solid var(--cyan);background:#0f0d1a;display:flex;flex-direction:column;gap:.8cqw}
 .fb p{font-size:1.6cqw!important} .fb .small{font-size:1.4cqw!important;color:var(--mute)} .fb.hit{border-color:#5be37a} .fb.miss{border-color:var(--red)}
@@ -325,6 +326,7 @@ body.smui #pad{display:none!important}
 #story .mbtn.sel{border-left-color:var(--gold);color:#fff;background:linear-gradient(90deg,#c8a012,#ff7a18 60%,rgba(255,122,24,.25))}
 #smQuit{position:absolute;top:1cqw;right:1cqw;z-index:3;font:400 .95cqw var(--px);color:var(--mute);background:rgba(10,8,18,.85);border:.18cqw solid #3a3058;padding:.6cqw .9cqw;cursor:pointer} #smQuit:hover{color:#fff;border-color:var(--gold)} #smQuit small{font-size:.7cqw;opacity:.6;margin-left:.4cqw} body.touch #smQuit small{display:none}
 @media (orientation: portrait){ body.touch.smui::after{content:"\21BB  TURN YOUR PHONE SIDEWAYS\A FOR BIGGER STORY TEXT";white-space:pre;position:fixed;left:0;right:0;top:55%;text-align:center;font:12px/2 var(--px);color:var(--mute);animation:blink 1.4s steps(2) infinite} }
+#smDiff b{color:#7dff7a;font-weight:400} #smDiff.hard b{color:var(--red)}
 #smNarr{position:absolute;left:8cqw;right:8cqw;bottom:2.4cqw;z-index:9;padding:1.2cqw 1.8cqw;background:rgba(8,6,16,.92);border:.3cqw solid var(--gold);cursor:pointer;font-family:var(--ui)}
 #smNarr b{font-family:var(--px);font-size:1.1cqw;color:var(--gold);font-weight:400} #smNarrT{margin:.6cqw 0 0;font-size:2.2cqw;font-weight:700;line-height:1.35;color:#fff}
 #smNarrMore{margin-top:.5cqw;font-family:var(--px);font-size:.9cqw;color:var(--mute);animation:blink 1s steps(2) infinite}
@@ -415,8 +417,8 @@ body.smui #pad{display:none!important}
           <label>NAME<input id="smNameIn" maxlength="40" autocomplete="off" spellcheck="false"></label><label>CLASS PERIOD<input id="smPerIn" maxlength="20" autocomplete="off" placeholder="e.g. Period 3"></label>
           <div class="smrow"><button class="mbtn" id="smNameGo">START</button><button class="mbtn" id="smNameBack">BACK</button></div></div></div>
         <div class="sp" id="smMap" hidden><div class="smhead"><b>HIJACKED</b><span id="smWho"></span></div><div id="smChaps"></div>
-          <div class="smrow"><button class="mbtn" id="smGo"></button><button class="mbtn" id="smCard">REPORT CARD (PDF)</button><button class="mbtn" id="smReset">NEW STUDENT</button><button class="mbtn" id="smBack">MAIN MENU</button></div></div>
-        <div class="sp" id="smTitle" hidden><div id="smTitleTop"></div><div id="smTitleMain"></div><div class="smtap">PRESS ENTER OR TAP</div></div>
+          <div class="smrow"><button class="mbtn" id="smGo"></button><button class="mbtn" id="smDiff"></button><button class="mbtn" id="smCard">REPORT CARD (PDF)</button><button class="mbtn" id="smReset">NEW STUDENT</button><button class="mbtn" id="smBack">MAIN MENU</button></div></div>
+        <div class="sp" id="smTitle" hidden><div id="smTitleTop"></div><div id="smTitleMain"></div><div class="smtap"><span class="kb">PRESS ENTER OR TAP</span><span class="gpad">PRESS A</span></div></div>
         <div class="sp" id="smScene" hidden><div id="smBg"></div><div id="smFrame"><div id="smArt"></div><div id="smArtMissing" hidden>ILLUSTRATION COMING SOON</div><div id="smCap" hidden></div></div>
           <div id="smLine" hidden><div id="smPort"></div><div id="smWhoN"></div><p id="smText"></p><div id="smMore" hidden>▼</div></div></div>
         <div class="sp" id="smQ" hidden><div class="smqbox"><div class="smqtag"><span id="smQTag"></span><b id="smQWho"></b></div>
@@ -427,7 +429,7 @@ body.smui #pad{display:none!important}
         <div class="sp" id="smEnd" hidden><div class="card smcard"><h2>THE CELL IS SAFE!</h2><p>You finished <b>Hijacked</b>. Questions right on the first try:</p><div id="smEndScore"></div><p id="smEndPct"></p>
           <div class="smrow"><button class="mbtn" id="smEndCard">DOWNLOAD REPORT CARD (PDF)</button><button class="mbtn" id="smEndMap">STORY MAP</button></div></div></div>
       </div>
-      <div id="smNarr" hidden><b id="smNarrN"></b><p id="smNarrT"></p><div id="smNarrMore" hidden>▶ PRESS ENTER OR TAP TO CONTINUE</div></div>
+      <div id="smNarr" hidden><b id="smNarrN"></b><p id="smNarrT"></p><div id="smNarrMore" hidden>▶ <span class="kb">PRESS ENTER OR TAP TO CONTINUE</span><span class="gpad">PRESS A TO CONTINUE</span></div></div>
       <!-- results -->
       <div class="menu res" id="results" hidden><div class="card"><h2 id="resT"></h2><div class="tower" id="towerRow"></div><p id="resP"></p><div class="mlist" id="resList" style="margin:0 auto"></div></div></div>
       <div id="movie"><video id="movieVid" playsinline preload="auto"></video>
@@ -2358,7 +2360,7 @@ const PAD = (() => {
     const hold = { punch: now.A, kick: now.B, special: now.X || now.LB || now.LT, ult: now.Y || now.RB || now.RT };
     for (const k in HOLD) { if (hold[k] && fighting) KEYS.add(HOLD[k]); else KEYS.delete(HOLD[k]); }
 
-    if (fighting) { if (edge("START") || edge("VIEW")) send("Escape"); }
+    if (fighting) { if (edge("START") || edge("VIEW")) send("Escape"); else if (edge("A") && typeof SM !== "undefined" && SM.narrNext) send("Enter"); } // A continues a story megaform's teaching caption
     else {
       // menus: one press per tap, auto-repeat when a direction is held
       const t = performance.now();
@@ -5479,7 +5481,9 @@ const SM = {
     this.el("smBack").onclick = () => this.leave(); this.el("smQuit").onclick = (e) => { e.stopPropagation(); if (this.abort && APP.mode === "story") { AUDIO.sfx("confirm"); this.abort(); } };
     this.el("smReset").onclick = () => { const b = this.el("smReset"); if (b.dataset.sure) { localStorage.removeItem(SM_KEY); this.S = null; b.dataset.sure = ""; b.textContent = "NEW STUDENT"; return this.nameScreen(); } b.dataset.sure = "1"; b.textContent = "TAP AGAIN TO ERASE THIS PROGRESS"; };
     this.el("smReset").textContent = "NEW STUDENT"; this.el("smReset").dataset.sure = "";
-    this.menuKeys(["smGo", "smCard", "smReset", "smBack"]);
+    const dz = this.el("smDiff"), showDiff = () => { dz.innerHTML = `DIFFICULTY: <b>${S.hard ? "HARD" : "NORMAL"}</b>`; dz.classList.toggle("hard", !!S.hard); };
+    showDiff(); dz.onclick = () => { S.hard = !S.hard; this.store(); AUDIO.sfx("select"); showDiff(); };
+    this.menuKeys(["smGo", "smDiff", "smCard", "smReset", "smBack"]);
     this.music();
   },
   menuKeys(ids) { this.keyNav = { ids, i: 0 }; this.markNav(); },
@@ -5568,16 +5572,22 @@ const SM = {
       const ok = orig === q.a; fb.hidden = false; fb.innerHTML = "";
       if (!ok) { rec.tries++; b.disabled = true; b.classList.add("bad"); AUDIO.sfx("block");
         if (kind === "mega") { // wrong megaform answer: explain, the fight goes on, a different question comes next time
-          solved = true; [...list.children].forEach((x) => (x.disabled = true)); fb.className = "fb miss";
+          solved = true; mark(); this.qT = performance.now(); [...list.children].forEach((x) => (x.disabled = true)); fb.className = "fb miss";
           fb.innerHTML = `<p><b>Not quite.</b> ${smEsc(q.why)}</p><p class="small">The megaform fizzles. ${smEsc(smName(ch.foe))} recovers some health. Wear them down again for a new question.</p>`;
           const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = "BACK TO THE FIGHT"; nx.onclick = () => { this.record(rec, opts); res(false); }; fb.appendChild(nx); nx.focus(); return; }
-        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; return; }
-      solved = true; rec.solved = true; b.classList.add("good"); [...list.children].forEach((x) => (x.disabled = true)); rec.right = rec.tries === 0; AUDIO.sfx("confirm");
+        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; this.qMove(1); return; }
+      solved = true; mark(); rec.solved = true; b.classList.add("good"); [...list.children].forEach((x) => (x.disabled = true)); rec.right = rec.tries === 0; AUDIO.sfx("confirm");
       fb.className = "fb hit"; fb.innerHTML = `<p><b>${rec.tries ? "That's it." : "Correct!"}</b> ${smEsc(q.why)}</p>`;
-      const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = kind === "mega" ? "FIRE THE MEGAFORM!" : "CONTINUE"; nx.onclick = () => { this.record(rec, opts); res(true); }; fb.appendChild(nx); nx.focus();
+      this.qT = performance.now(); const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = kind === "mega" ? "FIRE THE MEGAFORM!" : "CONTINUE"; nx.onclick = () => { this.record(rec, opts); res(true); }; fb.appendChild(nx); nx.focus();
     };
-    order.forEach((orig, n) => { const b = document.createElement("button"); b.className = "ans"; b.innerHTML = `<span class="k">${n + 1}</span><span>${smEsc(q.c[orig])}</span>`; b.onclick = () => answer(b, orig); list.appendChild(b); });
-    this.qAnswer = (n) => { const b = list.children[n]; if (b) b.click(); };
+    order.forEach((orig, n) => { const b = document.createElement("button"); b.className = "ans"; b.innerHTML = `<span class="k">${n + 1}</span><span>${smEsc(q.c[orig])}</span>`; b.onclick = () => answer(b, orig);
+      b.onpointerenter = () => { if (!b.disabled) { sel = n; mark(); } }; list.appendChild(b); });
+    // a highlighted answer that the arrows / d-pad move and Enter / A picks (controllers have no mouse)
+    let sel = 0; const mark = () => [...list.children].forEach((b, i) => b.classList.toggle("sel", i === sel && !solved));
+    this.qMove = (d) => { const n = list.children.length; for (let k = 0; k < n; k++) { sel = (sel + d + n) % n; if (!list.children[sel].disabled) break; } mark(); };
+    this.qPick = () => { const b = list.children[sel]; if (b && !b.disabled) b.click(); };
+    this.qAnswer = (n) => { const b = list.children[n]; if (b) { sel = n; b.click(); } };
+    this.qT = performance.now(); mark();
   }); },
   // the first attempt at each question slot is what's scored; later megaform questions in the same fight are logged as retries
   record(rec, opts) { if (opts.retry || this.S.answers.some((x) => !x.retry && x.ch === rec.ch && x.kind === rec.kind)) rec.retry = true; this.S.answers.push(rec); this.store(); },
@@ -5608,9 +5618,16 @@ const SM = {
     APP.picks = [me, ch.foe]; APP.tower = null; APP.gameMode = "story"; APP.diff = 1;
     APP.storyFight = { ch, n, res, losses, asked: 0, pending: false, cine: false };
     APP.startFight(ch.stage);
-    const g = APP.game, [a, b] = g.f, D = Math.pow(0.85, losses); // every loss: the foe hits softer and fights a bit slower
-    g.noUlt = true; g.story = true; g.dmgMul = [n === 1 ? 1.05 : 1.15, (ch.foe === "phage" ? 1.05 : 0.9) * D];
-    if (b.ctrl && b.ctrl.level != null) b.ctrl.level = Math.max(0.2, (n === 1 ? 0.5 : 0.45) + (ch.foe === "phage" ? 0.1 : 0) + Math.min(0.15, S.ch * 0.012) - 0.08 * losses);
+    const g = APP.game, [a, b] = g.f, ph = ch.foe === "phage", H = !!S.hard;
+    // every loss: the foe hits softer and fights a bit slower
+    g.noUlt = true; g.story = true;
+    if (H) { // HARD: the original story tuning, a little above the arcade's Medium
+      const D = Math.pow(0.85, losses); g.dmgMul = [n === 1 ? 1.05 : 1.15, (ph ? 1.05 : 0.9) * D];
+      if (b.ctrl && b.ctrl.level != null) b.ctrl.level = Math.max(0.2, (n === 1 ? 0.5 : 0.45) + (ph ? 0.1 : 0) + Math.min(0.15, S.ch * 0.012) - 0.08 * losses);
+    } else { // NORMAL: students are here to learn, not to grind. Between the arcade's Easy and Medium, building gently toward the Phage
+      const D = Math.pow(0.8, losses); g.dmgMul = [(n === 1 ? 1.5 : 1.6) * (ph ? 1.15 : 1), (ph ? 0.5 : 0.55) * D];
+      if (b.ctrl && b.ctrl.level != null) b.ctrl.level = Math.max(0.05, (n === 1 ? 0.2 : 0.16) + Math.min(0.08, S.ch * 0.006) - 0.06 * losses);
+    }
     if (ch.foe !== "phage") b.infected = true;
     if (n === 2) { b.hp = 60; b.dispHp = b.ghostHp = 60; g.onBarBreak = (def) => { if (def === b) this.megaAsk(); }; g.noKO = (def) => def === b && !APP.storyFight.cine; }
     $id("sideMode").textContent = `STORY \u00b7 ${ch.finale ? "FINALE" : "CH " + (S.ch + 1)} \u00b7 BATTLE ${n}`;
@@ -5661,7 +5678,7 @@ const SM = {
     g.fillStyle = "#fff"; g.font = "bold 68px Arial"; g.fillText("ORGANELLE RANGERS", 80, 110); g.font = "bold 40px Arial"; g.fillStyle = "#ffd21f"; g.fillText("STORY MODE REPORT CARD: \u201cHIJACKED\u201d", 80, 180);
     g.fillStyle = "#1d1a24"; g.font = "bold 46px Arial"; g.fillText(S.name, 80, 330); g.font = "34px Arial"; g.fillStyle = "#555";
     g.fillText(`${S.period ? "Class period: " + S.period + "    " : ""}Printed ${new Date().toLocaleString()}`, 80, 385);
-    const chDone = S.done ? STORY.length : S.ch; g.fillText(`Chapters completed: ${chDone} of ${STORY.length}${S.done ? "  (story finished!)" : ""}`, 80, 435);
+    const chDone = S.done ? STORY.length : S.ch; g.fillText(`Chapters completed: ${chDone} of ${STORY.length}${S.done ? "  (story finished!)" : ""}    Difficulty: ${S.hard ? "Hard" : "Normal"}`, 80, 435);
     g.fillStyle = "#f3f0f8"; g.fillRect(1180, 280, 440, 180); g.fillStyle = "#3a1d6e"; g.font = "bold 90px Arial"; g.textAlign = "center"; g.fillText(`${s.right}/${s.total}`, 1400, 390);
     g.font = "bold 26px Arial"; g.fillText("RIGHT ON THE FIRST TRY", 1400, 435); g.textAlign = "left";
     g.font = "24px Arial"; g.fillStyle = "#555"; g.fillText("Each chapter has a check-in question and a megaform question. Only first tries count toward the score; later tries are shown for practice.", 80, 500);
@@ -5688,9 +5705,14 @@ const SM = {
     const c = e.code, ok = c === "Enter" || c === "Space" || c === "KeyZ", back = c === "Escape";
     if (back && this.abort && APP.mode === "story" && this.el("smMap").hidden && this.el("smNext").hidden) { AUDIO.sfx("confirm"); this.abort(); e.preventDefault(); return; }
     if (/^Digit[1-4]$/.test(c) && !this.el("smQ").hidden) { this.qAnswer && this.qAnswer(+c.slice(5) - 1); e.preventDefault(); return; }
-    if (!this.el("smQ").hidden) { const go = this.el("smQFb").querySelector("button"); if (ok && go && !e.repeat) { go.click(); e.preventDefault(); return; }
-      const list = [...this.el("smQAns").children].filter((b) => !b.disabled); if ((c === "ArrowDown" || c === "ArrowUp") && list.length) { const cur = list.indexOf(document.activeElement); list[(cur + (c === "ArrowDown" ? 1 : list.length - 1)) % list.length].focus(); e.preventDefault(); }
-      else if (ok && list.includes(document.activeElement) && !e.repeat) { document.activeElement.click(); e.preventDefault(); } return; }
+    if (!this.el("smQ").hidden) { e.preventDefault(); if (e.repeat) return;
+      // a button still being mashed from the fight can't pick an answer: presses only count once the screen has been up
+      // a moment AND the player has stopped pressing for a beat (every ignored press restarts that beat)
+      const go = this.el("smQFb").querySelector("button");
+      if (ok && go) { if (performance.now() - this.qT > 600) go.click(); return; } // continue: just a short pause so the explanation isn't skipped by accident
+      if (ok) { const t = performance.now(), mashing = t - (this.qOk || 0) < 450; this.qOk = t; if (t - this.qT < 900 || mashing) return; }
+      if (c === "ArrowDown" || c === "ArrowRight") { this.qMove(1); AUDIO.sfx("move"); } else if (c === "ArrowUp" || c === "ArrowLeft") { this.qMove(-1); AUDIO.sfx("move"); } else if (ok) this.qPick();
+      return; }
     if (this.wait && ok && !e.repeat) { this.wait(); e.preventDefault(); return; }
     if (this.keyNav) { const N = this.keyNav;
       if (c === "ArrowDown" || c === "ArrowRight") { N.i = (N.i + 1) % N.ids.length; this.markNav(); AUDIO.sfx("move"); e.preventDefault(); }

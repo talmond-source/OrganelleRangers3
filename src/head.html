@@ -205,7 +205,7 @@ body.cine #introCap{bottom:11%} body.cine #introName{bottom:12%}
 #movesBack{font-family:var(--bn);font-size:24px;letter-spacing:.08em;padding:10px;border:0;background:linear-gradient(90deg,#c8a012,#ff7a18);color:#fff}
 [data-p="moves"]{display:none}
 /* ---------- touch layout: screen on top, GBA-style pad underneath ---------- */
-.gpad{display:none} body.pad .kb{display:none} body.pad .gpad{display:block}
+.gpad{display:none} body.pad .kb{display:none} body.pad .gpad{display:block} body.pad .smtap .gpad,body.pad #smNarrMore .gpad{display:inline}
 kbd.gp,.gpb{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;padding:0;border-radius:50%;font-weight:900;color:#0b0b14;border:0}
 kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x,.gpb.x{background:#3fa4ff} kbd.gp.y,.gpb.y{background:#ffd21f}
 body.touch{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -302,6 +302,7 @@ body.smui #pad{display:none!important}
 .ans{display:flex;align-items:center;gap:1cqw;text-align:left;font:700 1.75cqw/1.2 var(--ui);color:#fff;background:#16122a;border:.22cqw solid #3a3058;padding:.8cqw 1cqw;cursor:pointer}
 .ans .k{flex:none;width:2.4cqw;height:2.4cqw;display:grid;place-items:center;font-family:var(--px);font-size:1cqw;background:#2c2546;color:var(--gold)}
 .ans:hover:not(:disabled),.ans:focus-visible{border-color:var(--gold);outline:0} .ans:disabled{cursor:default}
+.ans.sel:not(:disabled){border-color:var(--gold);box-shadow:0 0 0 .2cqw var(--gold),0 0 1.4cqw -.2cqw var(--gold);background:#221b3d}
 .ans.bad{border-color:var(--red);background:#3a1218;opacity:.75} .ans.good{border-color:#5be37a;background:#123a20}
 .fb{margin-top:1cqw;padding:1cqw 1.2cqw;border-left:.45cqw solid var(--cyan);background:#0f0d1a;display:flex;flex-direction:column;gap:.8cqw}
 .fb p{font-size:1.6cqw!important} .fb .small{font-size:1.4cqw!important;color:var(--mute)} .fb.hit{border-color:#5be37a} .fb.miss{border-color:var(--red)}
@@ -317,6 +318,7 @@ body.smui #pad{display:none!important}
 #story .mbtn.sel{border-left-color:var(--gold);color:#fff;background:linear-gradient(90deg,#c8a012,#ff7a18 60%,rgba(255,122,24,.25))}
 #smQuit{position:absolute;top:1cqw;right:1cqw;z-index:3;font:400 .95cqw var(--px);color:var(--mute);background:rgba(10,8,18,.85);border:.18cqw solid #3a3058;padding:.6cqw .9cqw;cursor:pointer} #smQuit:hover{color:#fff;border-color:var(--gold)} #smQuit small{font-size:.7cqw;opacity:.6;margin-left:.4cqw} body.touch #smQuit small{display:none}
 @media (orientation: portrait){ body.touch.smui::after{content:"\21BB  TURN YOUR PHONE SIDEWAYS\A FOR BIGGER STORY TEXT";white-space:pre;position:fixed;left:0;right:0;top:55%;text-align:center;font:12px/2 var(--px);color:var(--mute);animation:blink 1.4s steps(2) infinite} }
+#smDiff b{color:#7dff7a;font-weight:400} #smDiff.hard b{color:var(--red)}
 #smNarr{position:absolute;left:8cqw;right:8cqw;bottom:2.4cqw;z-index:9;padding:1.2cqw 1.8cqw;background:rgba(8,6,16,.92);border:.3cqw solid var(--gold);cursor:pointer;font-family:var(--ui)}
 #smNarr b{font-family:var(--px);font-size:1.1cqw;color:var(--gold);font-weight:400} #smNarrT{margin:.6cqw 0 0;font-size:2.2cqw;font-weight:700;line-height:1.35;color:#fff}
 #smNarrMore{margin-top:.5cqw;font-family:var(--px);font-size:.9cqw;color:var(--mute);animation:blink 1s steps(2) infinite}

@@ -49,7 +49,9 @@ const SM = {
     this.el("smBack").onclick = () => this.leave(); this.el("smQuit").onclick = (e) => { e.stopPropagation(); if (this.abort && APP.mode === "story") { AUDIO.sfx("confirm"); this.abort(); } };
     this.el("smReset").onclick = () => { const b = this.el("smReset"); if (b.dataset.sure) { localStorage.removeItem(SM_KEY); this.S = null; b.dataset.sure = ""; b.textContent = "NEW STUDENT"; return this.nameScreen(); } b.dataset.sure = "1"; b.textContent = "TAP AGAIN TO ERASE THIS PROGRESS"; };
     this.el("smReset").textContent = "NEW STUDENT"; this.el("smReset").dataset.sure = "";
-    this.menuKeys(["smGo", "smCard", "smReset", "smBack"]);
+    const dz = this.el("smDiff"), showDiff = () => { dz.innerHTML = `DIFFICULTY: <b>${S.hard ? "HARD" : "NORMAL"}</b>`; dz.classList.toggle("hard", !!S.hard); };
+    showDiff(); dz.onclick = () => { S.hard = !S.hard; this.store(); AUDIO.sfx("select"); showDiff(); };
+    this.menuKeys(["smGo", "smDiff", "smCard", "smReset", "smBack"]);
     this.music();
   },
   menuKeys(ids) { this.keyNav = { ids, i: 0 }; this.markNav(); },
@@ -138,16 +140,22 @@ const SM = {
       const ok = orig === q.a; fb.hidden = false; fb.innerHTML = "";
       if (!ok) { rec.tries++; b.disabled = true; b.classList.add("bad"); AUDIO.sfx("block");
         if (kind === "mega") { // wrong megaform answer: explain, the fight goes on, a different question comes next time
-          solved = true; [...list.children].forEach((x) => (x.disabled = true)); fb.className = "fb miss";
+          solved = true; mark(); this.qT = performance.now(); [...list.children].forEach((x) => (x.disabled = true)); fb.className = "fb miss";
           fb.innerHTML = `<p><b>Not quite.</b> ${smEsc(q.why)}</p><p class="small">The megaform fizzles. ${smEsc(smName(ch.foe))} recovers some health. Wear them down again for a new question.</p>`;
           const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = "BACK TO THE FIGHT"; nx.onclick = () => { this.record(rec, opts); res(false); }; fb.appendChild(nx); nx.focus(); return; }
-        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; return; }
-      solved = true; rec.solved = true; b.classList.add("good"); [...list.children].forEach((x) => (x.disabled = true)); rec.right = rec.tries === 0; AUDIO.sfx("confirm");
+        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; this.qMove(1); return; }
+      solved = true; mark(); rec.solved = true; b.classList.add("good"); [...list.children].forEach((x) => (x.disabled = true)); rec.right = rec.tries === 0; AUDIO.sfx("confirm");
       fb.className = "fb hit"; fb.innerHTML = `<p><b>${rec.tries ? "That's it." : "Correct!"}</b> ${smEsc(q.why)}</p>`;
-      const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = kind === "mega" ? "FIRE THE MEGAFORM!" : "CONTINUE"; nx.onclick = () => { this.record(rec, opts); res(true); }; fb.appendChild(nx); nx.focus();
+      this.qT = performance.now(); const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = kind === "mega" ? "FIRE THE MEGAFORM!" : "CONTINUE"; nx.onclick = () => { this.record(rec, opts); res(true); }; fb.appendChild(nx); nx.focus();
     };
-    order.forEach((orig, n) => { const b = document.createElement("button"); b.className = "ans"; b.innerHTML = `<span class="k">${n + 1}</span><span>${smEsc(q.c[orig])}</span>`; b.onclick = () => answer(b, orig); list.appendChild(b); });
-    this.qAnswer = (n) => { const b = list.children[n]; if (b) b.click(); };
+    order.forEach((orig, n) => { const b = document.createElement("button"); b.className = "ans"; b.innerHTML = `<span class="k">${n + 1}</span><span>${smEsc(q.c[orig])}</span>`; b.onclick = () => answer(b, orig);
+      b.onpointerenter = () => { if (!b.disabled) { sel = n; mark(); } }; list.appendChild(b); });
+    // a highlighted answer that the arrows / d-pad move and Enter / A picks (controllers have no mouse)
+    let sel = 0; const mark = () => [...list.children].forEach((b, i) => b.classList.toggle("sel", i === sel && !solved));
+    this.qMove = (d) => { const n = list.children.length; for (let k = 0; k < n; k++) { sel = (sel + d + n) % n; if (!list.children[sel].disabled) break; } mark(); };
+    this.qPick = () => { const b = list.children[sel]; if (b && !b.disabled) b.click(); };
+    this.qAnswer = (n) => { const b = list.children[n]; if (b) { sel = n; b.click(); } };
+    this.qT = performance.now(); mark();
   }); },
   // the first attempt at each question slot is what's scored; later megaform questions in the same fight are logged as retries
   record(rec, opts) { if (opts.retry || this.S.answers.some((x) => !x.retry && x.ch === rec.ch && x.kind === rec.kind)) rec.retry = true; this.S.answers.push(rec); this.store(); },
@@ -178,9 +186,16 @@ const SM = {
     APP.picks = [me, ch.foe]; APP.tower = null; APP.gameMode = "story"; APP.diff = 1;
     APP.storyFight = { ch, n, res, losses, asked: 0, pending: false, cine: false };
     APP.startFight(ch.stage);
-    const g = APP.game, [a, b] = g.f, D = Math.pow(0.85, losses); // every loss: the foe hits softer and fights a bit slower
-    g.noUlt = true; g.story = true; g.dmgMul = [n === 1 ? 1.05 : 1.15, (ch.foe === "phage" ? 1.05 : 0.9) * D];
-    if (b.ctrl && b.ctrl.level != null) b.ctrl.level = Math.max(0.2, (n === 1 ? 0.5 : 0.45) + (ch.foe === "phage" ? 0.1 : 0) + Math.min(0.15, S.ch * 0.012) - 0.08 * losses);
+    const g = APP.game, [a, b] = g.f, ph = ch.foe === "phage", H = !!S.hard;
+    // every loss: the foe hits softer and fights a bit slower
+    g.noUlt = true; g.story = true;
+    if (H) { // HARD: the original story tuning, a little above the arcade's Medium
+      const D = Math.pow(0.85, losses); g.dmgMul = [n === 1 ? 1.05 : 1.15, (ph ? 1.05 : 0.9) * D];
+      if (b.ctrl && b.ctrl.level != null) b.ctrl.level = Math.max(0.2, (n === 1 ? 0.5 : 0.45) + (ph ? 0.1 : 0) + Math.min(0.15, S.ch * 0.012) - 0.08 * losses);
+    } else { // NORMAL: students are here to learn, not to grind. Between the arcade's Easy and Medium, building gently toward the Phage
+      const D = Math.pow(0.8, losses); g.dmgMul = [(n === 1 ? 1.5 : 1.6) * (ph ? 1.15 : 1), (ph ? 0.5 : 0.55) * D];
+      if (b.ctrl && b.ctrl.level != null) b.ctrl.level = Math.max(0.05, (n === 1 ? 0.2 : 0.16) + Math.min(0.08, S.ch * 0.006) - 0.06 * losses);
+    }
     if (ch.foe !== "phage") b.infected = true;
     if (n === 2) { b.hp = 60; b.dispHp = b.ghostHp = 60; g.onBarBreak = (def) => { if (def === b) this.megaAsk(); }; g.noKO = (def) => def === b && !APP.storyFight.cine; }
     $id("sideMode").textContent = `STORY · ${ch.finale ? "FINALE" : "CH " + (S.ch + 1)} · BATTLE ${n}`;
@@ -231,7 +246,7 @@ const SM = {
     g.fillStyle = "#fff"; g.font = "bold 68px Arial"; g.fillText("ORGANELLE RANGERS", 80, 110); g.font = "bold 40px Arial"; g.fillStyle = "#ffd21f"; g.fillText("STORY MODE REPORT CARD: “HIJACKED”", 80, 180);
     g.fillStyle = "#1d1a24"; g.font = "bold 46px Arial"; g.fillText(S.name, 80, 330); g.font = "34px Arial"; g.fillStyle = "#555";
     g.fillText(`${S.period ? "Class period: " + S.period + "    " : ""}Printed ${new Date().toLocaleString()}`, 80, 385);
-    const chDone = S.done ? STORY.length : S.ch; g.fillText(`Chapters completed: ${chDone} of ${STORY.length}${S.done ? "  (story finished!)" : ""}`, 80, 435);
+    const chDone = S.done ? STORY.length : S.ch; g.fillText(`Chapters completed: ${chDone} of ${STORY.length}${S.done ? "  (story finished!)" : ""}    Difficulty: ${S.hard ? "Hard" : "Normal"}`, 80, 435);
     g.fillStyle = "#f3f0f8"; g.fillRect(1180, 280, 440, 180); g.fillStyle = "#3a1d6e"; g.font = "bold 90px Arial"; g.textAlign = "center"; g.fillText(`${s.right}/${s.total}`, 1400, 390);
     g.font = "bold 26px Arial"; g.fillText("RIGHT ON THE FIRST TRY", 1400, 435); g.textAlign = "left";
     g.font = "24px Arial"; g.fillStyle = "#555"; g.fillText("Each chapter has a check-in question and a megaform question. Only first tries count toward the score; later tries are shown for practice.", 80, 500);
@@ -258,9 +273,14 @@ const SM = {
     const c = e.code, ok = c === "Enter" || c === "Space" || c === "KeyZ", back = c === "Escape";
     if (back && this.abort && APP.mode === "story" && this.el("smMap").hidden && this.el("smNext").hidden) { AUDIO.sfx("confirm"); this.abort(); e.preventDefault(); return; }
     if (/^Digit[1-4]$/.test(c) && !this.el("smQ").hidden) { this.qAnswer && this.qAnswer(+c.slice(5) - 1); e.preventDefault(); return; }
-    if (!this.el("smQ").hidden) { const go = this.el("smQFb").querySelector("button"); if (ok && go && !e.repeat) { go.click(); e.preventDefault(); return; }
-      const list = [...this.el("smQAns").children].filter((b) => !b.disabled); if ((c === "ArrowDown" || c === "ArrowUp") && list.length) { const cur = list.indexOf(document.activeElement); list[(cur + (c === "ArrowDown" ? 1 : list.length - 1)) % list.length].focus(); e.preventDefault(); }
-      else if (ok && list.includes(document.activeElement) && !e.repeat) { document.activeElement.click(); e.preventDefault(); } return; }
+    if (!this.el("smQ").hidden) { e.preventDefault(); if (e.repeat) return;
+      // a button still being mashed from the fight can't pick an answer: presses only count once the screen has been up
+      // a moment AND the player has stopped pressing for a beat (every ignored press restarts that beat)
+      const go = this.el("smQFb").querySelector("button");
+      if (ok && go) { if (performance.now() - this.qT > 600) go.click(); return; } // continue: just a short pause so the explanation isn't skipped by accident
+      if (ok) { const t = performance.now(), mashing = t - (this.qOk || 0) < 450; this.qOk = t; if (t - this.qT < 900 || mashing) return; }
+      if (c === "ArrowDown" || c === "ArrowRight") { this.qMove(1); AUDIO.sfx("move"); } else if (c === "ArrowUp" || c === "ArrowLeft") { this.qMove(-1); AUDIO.sfx("move"); } else if (ok) this.qPick();
+      return; }
     if (this.wait && ok && !e.repeat) { this.wait(); e.preventDefault(); return; }
     if (this.keyNav) { const N = this.keyNav;
       if (c === "ArrowDown" || c === "ArrowRight") { N.i = (N.i + 1) % N.ids.length; this.markNav(); AUDIO.sfx("move"); e.preventDefault(); }

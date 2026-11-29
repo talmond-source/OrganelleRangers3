@@ -262,7 +262,7 @@ const SM = {
       g.fillStyle = r.right ? "#127a3c" : "#b3261e"; g.font = "bold 22px Arial"; g.fillText(r.right ? "✔ Correct" : "✘ Missed", cols[3], y); g.font = "22px Arial"; g.fillStyle = "#1d1a24"; g.fillText(String(r.tries + (r.solved ? 1 : 0)), cols[4], y); y += rowH; });
     if (!rows.length) { g.fillStyle = "#777"; g.fillText("No questions answered yet.", cols[2], y); }
     const retries = S.answers.filter((x) => x.retry); if (retries.length && y < H - 140) { g.fillStyle = "#555"; g.font = "22px Arial"; g.fillText(`Extra megaform questions after a miss: ${retries.filter((x) => x.right).length} of ${retries.length} answered right.`, 80, y + 20); }
-    g.fillStyle = "#999"; g.font = "20px Arial"; g.fillText("Organelle Rangers · Johnston Bio Arcade", 80, H - 50);
+    g.fillStyle = "#999"; g.font = "20px Arial"; g.fillText("Organelle Rangers · Zanmann Studios", 80, H - 50);
     const jpg = atob(c.toDataURL("image/jpeg", 0.9).split(",")[1]); const blob = smPdf(jpg, W, H);
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Organelle-Rangers-Report-${S.name.replace(/[^\w-]+/g, "_")}.pdf`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);

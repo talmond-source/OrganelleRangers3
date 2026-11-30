@@ -21,7 +21,10 @@ const SM = {
   store() { try { localStorage.setItem(SM_KEY, JSON.stringify(this.S)); } catch (_) {} },
   fresh(name, period) { this.S = { name, period, ch: 0, stage: "open", answers: [], losses: {}, done: false, started: new Date().toISOString() }; this.store(); },
   el(id) { return document.getElementById(id); },
-  show(pane) { const root = this.el("story"); root.hidden = !pane; document.body.classList.toggle("smui", !!pane); this.el("smQuit").hidden = !pane || ["smName", "smMap", "smEnd", "smNext"].includes(pane) || APP.mode === "storyq"; root.querySelectorAll(".sp").forEach((p) => (p.hidden = p.id !== pane)); },
+  // phone held upright: the narrated-megaform caption moves down over the controls (CSS styles it there)
+  narrHome() { const n = this.el("smNarr"), pad = document.getElementById("pad"), scr = document.getElementById("screen"); if (!n || !pad || !scr) return;
+    const up = document.body.classList.contains("touch") && matchMedia("(orientation: portrait)").matches; const home = up ? pad : scr; if (n.parentElement !== home) home.appendChild(n); },
+  show(pane) { const root = this.el("story"); if (pane && this.el(pane)) this.el(pane).scrollTop = 0; root.hidden = !pane; document.body.classList.toggle("smui", !!pane); this.el("smQuit").hidden = !pane || ["smName", "smMap", "smEnd", "smNext"].includes(pane) || APP.mode === "storyq"; root.querySelectorAll(".sp").forEach((p) => (p.hidden = p.id !== pane)); },
 
   /* ---------- entry from the main menu ---------- */
   enter() {
@@ -143,7 +146,7 @@ const SM = {
           solved = true; mark(); this.qT = performance.now(); [...list.children].forEach((x) => (x.disabled = true)); fb.className = "fb miss";
           fb.innerHTML = `<p><b>Not quite.</b> ${smEsc(q.why)}</p><p class="small">The megaform fizzles. ${smEsc(smName(ch.foe))} recovers some health. Wear them down again for a new question.</p>`;
           const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = "BACK TO THE FIGHT"; nx.onclick = () => { this.record(rec, opts); res(false); }; fb.appendChild(nx); nx.focus(); return; }
-        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; sel = -1; mark(); return; }
+        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; sel = -1; mark(); if (fb.offsetParent && fb.getBoundingClientRect().bottom > innerHeight) fb.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
       solved = true; mark(); rec.solved = true; b.classList.add("good"); [...list.children].forEach((x) => (x.disabled = true)); rec.right = rec.tries === 0; AUDIO.sfx("confirm");
       fb.className = "fb hit"; fb.innerHTML = `<p><b>${rec.tries ? "That's it." : "Correct!"}</b> ${smEsc(q.why)}</p>`;
       this.qT = performance.now(); const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = kind === "mega" ? "FIRE THE MEGAFORM!" : "CONTINUE"; nx.onclick = () => { this.record(rec, opts); res(true); }; fb.appendChild(nx); nx.focus();
@@ -264,6 +267,8 @@ const SM = {
     const retries = S.answers.filter((x) => x.retry); if (retries.length && y < H - 140) { g.fillStyle = "#555"; g.font = "22px Arial"; g.fillText(`Extra megaform questions after a miss: ${retries.filter((x) => x.right).length} of ${retries.length} answered right.`, 80, y + 20); }
     g.fillStyle = "#999"; g.font = "20px Arial"; g.fillText("Organelle Rangers · Zanmann Studios", 80, H - 50);
     const jpg = atob(c.toDataURL("image/jpeg", 0.9).split(",")[1]); const blob = smPdf(jpg, W, H);
+    const file = `Organelle-Rangers-Report-${S.name.replace(/[^\w-]+/g, "_")}.pdf`;
+    if (typeof NATIVE !== "undefined" && NATIVE) { nativeShareFile(blob, file, "Organelle Rangers report card").catch(() => {}); return; }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Organelle-Rangers-Report-${S.name.replace(/[^\w-]+/g, "_")}.pdf`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },

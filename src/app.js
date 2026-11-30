@@ -146,7 +146,7 @@ const APP = {
   toTitle() { const fromFight = !!this.game; if (typeof SM !== "undefined") { SM.active = false; this.story = false; this.storyFight = null; $id("story").hidden = true; $id("smNarr").hidden = true; document.body.classList.remove("smui"); } this.endGame(); this.mode = "title"; this.screens("title"); HUD.show(false); SHOW.setVisible(false); INTRO.show(true); if (INTRO.phase !== "logo") INTRO.toLogo(); this.menuSel("mainList", 0); $id("sideMode").textContent = ""; $id("cards").innerHTML = ""; if (fromFight || !AUDIO.music) this.setMusic("menu"); },
   menuSel(list, i) { const btns = [...$id(list).querySelectorAll(".mbtn")]; this.sel = (i + btns.length) % btns.length; btns.forEach((b, k) => b.classList.toggle("sel", k === this.sel)); this.menuList = list; },
   bindMenus() {
-    storyArt(); $id("story").addEventListener("click", (e) => SM.click(e)); $id("smNarr").addEventListener("click", () => SM.narrNext && SM.narrNext());
+    storyArt(); $id("story").addEventListener("click", (e) => SM.click(e)); $id("smNarr").addEventListener("click", () => SM.narrNext && SM.narrNext()); SM.narrHome(); matchMedia("(orientation: portrait)").addEventListener("change", () => SM.narrHome());
     $id("mainList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.mainGo(b.dataset.go); });
     $id("setList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.setGo(b.dataset.set); });
     $id("pauseList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.pauseGo(b.dataset.p); });

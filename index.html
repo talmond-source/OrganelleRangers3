@@ -326,7 +326,64 @@ body.smui #pad{display:none!important}
 #smEndScore{font-family:var(--bn);font-size:9cqw;color:var(--gold);line-height:1}
 #story .mbtn.sel{border-left-color:var(--gold);color:#fff;background:linear-gradient(90deg,#c8a012,#ff7a18 60%,rgba(255,122,24,.25))}
 #smQuit{position:absolute;top:1cqw;right:1cqw;z-index:3;font:400 .95cqw var(--px);color:var(--mute);background:rgba(10,8,18,.85);border:.18cqw solid #3a3058;padding:.6cqw .9cqw;cursor:pointer} #smQuit:hover{color:#fff;border-color:var(--gold)} #smQuit small{font-size:.7cqw;opacity:.6;margin-left:.4cqw} body.touch #smQuit small{display:none}
-@media (orientation: portrait){ body.touch.smui::after{content:"\21BB  TURN YOUR PHONE SIDEWAYS\A FOR BIGGER STORY TEXT";white-space:pre;position:fixed;left:0;right:0;top:55%;text-align:center;font:12px/2 var(--px);color:var(--mute);animation:blink 1.4s steps(2) infinite} }
+/* ---------- story mode on a phone held upright: the story takes the whole tall screen ---------- */
+@media (orientation: portrait){
+  body.touch.smui #wrap{height:100dvh} body.touch.smui #gameArea{flex:1 1 auto;min-height:0;display:flex}
+  body.touch.smui #screen{width:100%;height:100%;aspect-ratio:auto;max-height:none}
+  body.touch.smui #hud,body.touch.smui #buildTag{visibility:hidden}
+  body.touch.smui #screen::before{content:"";position:absolute;inset:0;z-index:8;background:#07060c}
+  body.touch.smui #story{container-type:inline-size;left:50%;right:auto;width:min(100%,600px);transform:translateX(-50%)} /* tablets: a phone-width column */
+  body.touch #story .sp{justify-content:flex-start;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:12cqw 4cqw 8cqw;gap:3.4cqw;background:#07060c}
+  body.touch #story .sp>.card,body.touch #story .sp>.smqbox{margin-block:auto}
+  body.touch #story h2{font-size:8.4cqw;text-align:center} body.touch #story p{font-size:4.3cqw}
+  body.touch #story .mbtn{font-size:4.6cqw;padding:2.6cqw 4cqw 2.6cqw 4.4cqw}
+  body.touch .smrow{gap:2.4cqw}
+  body.touch #smQuit{top:2.4cqw;right:3cqw;font-size:2.7cqw;padding:2cqw 2.6cqw;border-width:.4cqw}
+  /* name, chapter break, the end */
+  body.touch #story .card.smcard{min-width:0;max-width:none;width:90cqw;gap:3cqw;padding:6cqw 5cqw} body.touch .smcard label{font-size:2.8cqw;gap:1.2cqw} body.touch .smcard input{font-size:5cqw;padding:2.4cqw 3cqw;border-width:.5cqw}
+  body.touch #smEndScore{font-size:22cqw}
+  /* story map: three chapters to a row */
+  body.touch .smhead{width:92cqw;flex-direction:column;gap:1cqw;align-items:flex-start} body.touch .smhead b{font-size:9cqw} body.touch .smhead span{font-size:4cqw;width:100%} body.touch .smhead span span{font-size:2.6cqw}
+  body.touch #smChaps{grid-template-columns:repeat(3,1fr);gap:2cqw;width:92cqw}
+  body.touch .smc{flex-direction:column;align-items:center;text-align:center;gap:1.4cqw;padding:1.6cqw 1cqw 2.4cqw;min-height:0;border-width:.45cqw}
+  body.touch .smc i{width:17cqw;height:17cqw;border-width:.45cqw} body.touch .smc span{font-size:3.3cqw;padding:0} body.touch .smc b{font-size:2.2cqw;top:1cqw;right:1.4cqw} body.touch .smc em{font-size:4cqw;bottom:.6cqw;right:1.4cqw}
+  body.touch #smMap .smhead{order:0} body.touch #smMap .smrow{order:1} body.touch #smChaps{order:2} body.touch #smMap .smrow{width:92cqw;display:grid;grid-template-columns:1fr 1fr} body.touch #smMap .smrow .mbtn{font-size:3.6cqw} body.touch #smGo{grid-column:1/-1}
+  /* chapter title cards */
+  body.touch #story #smTitle{justify-content:center} body.touch #smTitleTop{font-size:4cqw;text-align:center;line-height:1.6} body.touch #smTitleMain{font-size:14cqw;max-width:94cqw;-webkit-text-stroke:.5cqw #000;text-shadow:1cqw 1cqw 0 #000} body.touch #smTitle.lose #smTitleMain{font-size:8cqw}
+  body.touch .smtap{font-size:2.8cqw;bottom:10cqw}
+  /* cutscenes: the painting on top, the speech box underneath */
+  body.touch #smScene{flex-direction:column!important;align-items:center;gap:7cqw!important;padding:14cqw 4cqw 8cqw}
+  body.touch #smFrame{height:auto;width:92cqw;margin-top:auto;border-width:.6cqw;flex:none}
+  body.touch #smCap{font-size:3.6cqw;padding:2.4cqw 3cqw}
+  body.touch #smLine{flex:none;align-self:stretch;min-height:44cqw;margin-bottom:auto;padding:5cqw 4.4cqw 6cqw;border-width:.6cqw}
+  body.touch #smPort{width:16cqw;height:16cqw;top:-9cqw;left:3.6cqw;border-width:.6cqw}
+  body.touch #smWhoN{font-size:6.4cqw;margin:4.4cqw 0 2cqw}
+  body.touch #smText{font-size:4.8cqw!important;min-height:0}
+  body.touch #smMore{font-size:4.4cqw;right:3.4cqw;bottom:1.6cqw}
+  /* questions: diagram, question, then big thumb-sized answers */
+  body.touch #smQ{background:#07060c!important}
+  body.touch .smqbox{width:94cqw;gap:3cqw}
+  body.touch .smqtag{flex-direction:column;gap:1.4cqw;font-size:2.6cqw;line-height:1.5;padding-bottom:2cqw;border-bottom-width:.4cqw}
+  body.touch .smqgrid{grid-template-columns:1fr;gap:4cqw}
+  body.touch #smQFig{border-width:.5cqw} body.touch #smQText{font-size:4.8cqw!important;margin-top:3cqw!important;line-height:1.35!important}
+  body.touch #smQAns{gap:2.4cqw}
+  body.touch .ans{font-size:4.4cqw;gap:3cqw;padding:3.4cqw 3cqw;border-width:.5cqw;min-height:14cqw}
+  body.touch .ans .k{width:7cqw;height:7cqw;font-size:2.6cqw}
+  body.touch .ans.sel:not(:disabled){box-shadow:0 0 0 .5cqw var(--gold),0 0 3cqw -.4cqw var(--gold)}
+  body.touch #smQHint{display:none}
+  body.touch .fb{padding:3cqw 3.4cqw;gap:2.4cqw;border-left-width:1cqw;margin-top:2cqw} body.touch .fb p{font-size:4cqw!important} body.touch .fb .small{font-size:3.4cqw!important}
+  body.touch .fb .mbtn{align-self:stretch;text-align:center}
+  /* before a fight: the two fighters side by side, the briefing underneath */
+  body.touch #smPre:not([hidden]){display:grid!important;grid-template-columns:1fr 1fr;grid-template-areas:"l r" "c c";align-content:center;justify-items:center;gap:6cqw 4cqw!important;padding:12cqw 6cqw 8cqw}
+  body.touch #smPreL{grid-area:l} body.touch #smPreR{grid-area:r} body.touch .smpre{grid-area:c;width:88cqw;gap:3.4cqw}
+  body.touch .smvs{width:38cqw;height:38cqw;border-width:.8cqw} body.touch .smpre .rule{font-size:3.8cqw!important}
+  /* finale ranger pick */
+  body.touch #smPickGrid{grid-template-columns:repeat(4,1fr);gap:2.4cqw;width:92cqw} body.touch .pk{border-width:.6cqw} body.touch .pk b{font-size:2.6cqw;padding:.8cqw}
+  /* the slowed, narrated megaform: the caption sits over the controls, under the fight */
+  body.touch #pad #smNarr{position:absolute;inset:0;z-index:30;margin:0;padding:5vw 5vw 6vw;border:0;border-top:3px solid var(--gold);background:#0a0812;display:flex;flex-direction:column;gap:2.4vw;overflow-y:auto}
+  body.touch #pad #smNarr[hidden]{display:none}
+  body.touch #pad #smNarr b{font-size:3vw;line-height:1.5} body.touch #pad #smNarrT{font-size:5vw;margin:0} body.touch #pad #smNarrMore{font-size:2.8vw;margin-top:auto} body.touch #pad #smNarrMore::after{content:"TAP HERE TO CONTINUE"}
+}
 #smDiff b{color:#7dff7a;font-weight:400} #smDiff.hard b{color:var(--red)}
 #buildTag{position:absolute;right:.8cqw;bottom:.6cqw;z-index:20;font:400 .8cqw var(--px);color:rgba(255,255,255,.35);pointer-events:none}
 #smNarr{position:absolute;left:8cqw;right:8cqw;bottom:2.4cqw;z-index:9;padding:1.2cqw 1.8cqw;background:rgba(8,6,16,.92);border:.3cqw solid var(--gold);cursor:pointer;font-family:var(--ui)}
@@ -412,7 +469,7 @@ body.smui #pad{display:none!important}
       </div>
       <!-- pause -->
       <div class="menu res" id="pause" hidden><div class="card"><h2>PAUSED</h2><div class="mlist" id="pauseList" style="margin:0 auto"><button class="mbtn" data-p="resume">RESUME</button><button class="mbtn" data-p="dummy">TRAINING DUMMY: <small id="dumMode"></small></button><button class="mbtn" data-p="moves">MOVE LIST</button><button class="mbtn" data-p="select">CHARACTER SELECT</button><button class="mbtn" data-p="menu">MAIN MENU</button></div></div></div>
-      <div id="buildTag">v17</div>
+      <div id="buildTag">v19</div>
       <!-- story mode ("Hijacked"): story2d.js -->
       <div id="story" hidden>
         <button id="smQuit" hidden>☰ SAVE &amp; STORY MAP <small>ESC</small></button>
@@ -565,6 +622,42 @@ MOVES.phage = { fact: "A bacteriophage is a virus that infects bacteria. It land
     { dir: "fwd", name: "Tail Fiber Grab", desc: "Long-range grab that cannot be blocked.", bio: "Tail fibers recognise and latch onto specific receptor molecules on the host cell's surface. No match, no infection." },
     { dir: "down", name: "Lytic Burst", desc: "Bursts outward in both directions.", bio: "In the lytic cycle, new phages build up until the host cell bursts open (lysis), releasing hundreds of copies." }],
   ult: { name: "Lytic Hive", bio: "A T4 phage grips a bacterium with its six tail fibers, contracts its tail sheath to inject its DNA, and hijacks the cell to build new phages: heads and tails are made separately, then joined. After about 100 to 200 are built, the cell bursts open (lysis)." } };
+
+/* ================= Running as the iPhone / iPad app (Capacitor) =================
+   In a browser none of this does anything. Inside the app every game file is bundled on the device,
+   so there is no service worker; saves are also copied into the app's own storage (iOS can clear a
+   web view's storage when the phone is low on space), and the report card PDF goes out through the
+   share sheet (Save to Files, AirDrop, email, print), because a web "download" does nothing in an app. */
+const NATIVE = (() => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (_) { return false; } })();
+(() => {
+  if (!NATIVE) return;
+  document.documentElement.classList.add("native");
+  const t = document.getElementById("smEndCard"); if (t) t.textContent = "SAVE OR SHARE REPORT CARD (PDF)";
+  const P = window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences; if (!P) return;
+  const KEEP = ["or3story", "orRangers3.settings"];
+  const set = Storage.prototype.setItem, del = Storage.prototype.removeItem;
+  const had = KEEP.filter((k) => { try { return localStorage.getItem(k) != null; } catch (_) { return false; } }); // before the game has run
+  // copies wait until the startup check below is done, so a fresh default can never overwrite a kept save
+  let ready = false; const pending = new Map();
+  const mirror = (k, v) => { if (!ready) return pending.set(k, v); (v == null ? P.remove({ key: k }) : P.set({ key: k, value: v })).catch(() => {}); };
+  Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === window.localStorage && KEEP.includes(k)) mirror(k, String(v)); };
+  Storage.prototype.removeItem = function (k) { del.call(this, k); if (this === window.localStorage && KEEP.includes(k)) mirror(k, null); };
+  // the web view lost its storage but the app kept a copy: put it back and start over once with it
+  Promise.all(KEEP.map((k) => P.get({ key: k }).then((r) => [k, r && r.value]))).then((rows) => {
+    let back = false;
+    for (const [k, v] of rows) if (v != null && !had.includes(k)) { set.call(localStorage, k, v); pending.delete(k); back = true; }
+    if (back && !sessionStorage.getItem("or3restored")) { sessionStorage.setItem("or3restored", "1"); location.reload(); return; }
+    ready = true; for (const [k, v] of pending) mirror(k, v); pending.clear();
+  }).catch(() => { ready = true; });
+})();
+
+/* hand a finished file (a Blob) to the iOS share sheet */
+async function nativeShareFile(blob, name, title) {
+  const { Filesystem, Share } = window.Capacitor.Plugins;
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  const w = await Filesystem.writeFile({ path: name, data: b64, directory: "CACHE" });
+  try { await Share.share({ title, url: w.uri, dialogTitle: title }); } catch (_) { /* closed the sheet */ }
+}
 
 /* Bio-scan diagrams: labeled illustrations drawn on a canvas for each story question.
    drawDiagram(canvas, name, options). The drawing space is 640 x 270 units (rendered at 2x for sharpness).
@@ -5744,7 +5837,10 @@ const SM = {
   store() { try { localStorage.setItem(SM_KEY, JSON.stringify(this.S)); } catch (_) {} },
   fresh(name, period) { this.S = { name, period, ch: 0, stage: "open", answers: [], losses: {}, done: false, started: new Date().toISOString() }; this.store(); },
   el(id) { return document.getElementById(id); },
-  show(pane) { const root = this.el("story"); root.hidden = !pane; document.body.classList.toggle("smui", !!pane); this.el("smQuit").hidden = !pane || ["smName", "smMap", "smEnd", "smNext"].includes(pane) || APP.mode === "storyq"; root.querySelectorAll(".sp").forEach((p) => (p.hidden = p.id !== pane)); },
+  // phone held upright: the narrated-megaform caption moves down over the controls (CSS styles it there)
+  narrHome() { const n = this.el("smNarr"), pad = document.getElementById("pad"), scr = document.getElementById("screen"); if (!n || !pad || !scr) return;
+    const up = document.body.classList.contains("touch") && matchMedia("(orientation: portrait)").matches; const home = up ? pad : scr; if (n.parentElement !== home) home.appendChild(n); },
+  show(pane) { const root = this.el("story"); if (pane && this.el(pane)) this.el(pane).scrollTop = 0; root.hidden = !pane; document.body.classList.toggle("smui", !!pane); this.el("smQuit").hidden = !pane || ["smName", "smMap", "smEnd", "smNext"].includes(pane) || APP.mode === "storyq"; root.querySelectorAll(".sp").forEach((p) => (p.hidden = p.id !== pane)); },
 
   /* ---------- entry from the main menu ---------- */
   enter() {
@@ -5866,7 +5962,7 @@ const SM = {
           solved = true; mark(); this.qT = performance.now(); [...list.children].forEach((x) => (x.disabled = true)); fb.className = "fb miss";
           fb.innerHTML = `<p><b>Not quite.</b> ${smEsc(q.why)}</p><p class="small">The megaform fizzles. ${smEsc(smName(ch.foe))} recovers some health. Wear them down again for a new question.</p>`;
           const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = "BACK TO THE FIGHT"; nx.onclick = () => { this.record(rec, opts); res(false); }; fb.appendChild(nx); nx.focus(); return; }
-        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; sel = -1; mark(); return; }
+        fb.className = "fb miss"; fb.innerHTML = "<p><b>Not quite.</b> Look at the diagram again and try another answer.</p>"; sel = -1; mark(); if (fb.offsetParent && fb.getBoundingClientRect().bottom > innerHeight) fb.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
       solved = true; mark(); rec.solved = true; b.classList.add("good"); [...list.children].forEach((x) => (x.disabled = true)); rec.right = rec.tries === 0; AUDIO.sfx("confirm");
       fb.className = "fb hit"; fb.innerHTML = `<p><b>${rec.tries ? "That's it." : "Correct!"}</b> ${smEsc(q.why)}</p>`;
       this.qT = performance.now(); const nx = document.createElement("button"); nx.className = "mbtn go"; nx.textContent = kind === "mega" ? "FIRE THE MEGAFORM!" : "CONTINUE"; nx.onclick = () => { this.record(rec, opts); res(true); }; fb.appendChild(nx); nx.focus();
@@ -5987,6 +6083,8 @@ const SM = {
     const retries = S.answers.filter((x) => x.retry); if (retries.length && y < H - 140) { g.fillStyle = "#555"; g.font = "22px Arial"; g.fillText(`Extra megaform questions after a miss: ${retries.filter((x) => x.right).length} of ${retries.length} answered right.`, 80, y + 20); }
     g.fillStyle = "#999"; g.font = "20px Arial"; g.fillText("Organelle Rangers \u00b7 Zanmann Studios", 80, H - 50);
     const jpg = atob(c.toDataURL("image/jpeg", 0.9).split(",")[1]); const blob = smPdf(jpg, W, H);
+    const file = `Organelle-Rangers-Report-${S.name.replace(/[^\w-]+/g, "_")}.pdf`;
+    if (typeof NATIVE !== "undefined" && NATIVE) { nativeShareFile(blob, file, "Organelle Rangers report card").catch(() => {}); return; }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Organelle-Rangers-Report-${S.name.replace(/[^\w-]+/g, "_")}.pdf`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },
@@ -6184,7 +6282,7 @@ const APP = {
   toTitle() { const fromFight = !!this.game; if (typeof SM !== "undefined") { SM.active = false; this.story = false; this.storyFight = null; $id("story").hidden = true; $id("smNarr").hidden = true; document.body.classList.remove("smui"); } this.endGame(); this.mode = "title"; this.screens("title"); HUD.show(false); SHOW.setVisible(false); INTRO.show(true); if (INTRO.phase !== "logo") INTRO.toLogo(); this.menuSel("mainList", 0); $id("sideMode").textContent = ""; $id("cards").innerHTML = ""; if (fromFight || !AUDIO.music) this.setMusic("menu"); },
   menuSel(list, i) { const btns = [...$id(list).querySelectorAll(".mbtn")]; this.sel = (i + btns.length) % btns.length; btns.forEach((b, k) => b.classList.toggle("sel", k === this.sel)); this.menuList = list; },
   bindMenus() {
-    storyArt(); $id("story").addEventListener("click", (e) => SM.click(e)); $id("smNarr").addEventListener("click", () => SM.narrNext && SM.narrNext());
+    storyArt(); $id("story").addEventListener("click", (e) => SM.click(e)); $id("smNarr").addEventListener("click", () => SM.narrNext && SM.narrNext()); SM.narrHome(); matchMedia("(orientation: portrait)").addEventListener("change", () => SM.narrHome());
     $id("mainList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.mainGo(b.dataset.go); });
     $id("setList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.setGo(b.dataset.set); });
     $id("pauseList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.pauseGo(b.dataset.p); });

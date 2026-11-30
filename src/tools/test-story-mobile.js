@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
   for (const [nm, vp] of [['land', { width: 844, height: 390 }], ['port', { width: 390, height: 844 }]]) {
     const ctx = await b.newContext({ viewport: vp, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); const p = await ctx.newPage();
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto('file://' + path.resolve(__dirname, '../../test.html') + '?nomovie&touch');
+    await p.goto('http://localhost:8123/test.html?nomovie&touch');
     await p.waitForFunction(() => typeof SPR !== 'undefined' && SPR.ready && APP.mode === 'press', null, { timeout: 120000 });
     await p.evaluate(() => { localStorage.setItem('or3story', JSON.stringify({ name: 'Ava R.', period: '3', ch: 1, stage: 'open', answers: [{ ch: 0, kind: 'check', right: true, tries: 0, solved: true, q: 'x' }], losses: {}, done: false })); APP.toTitle(); SM.enter(); });
     await p.waitForTimeout(400); await p.screenshot({ path: `${out}/${nm}-map.png` });

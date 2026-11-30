@@ -1,7 +1,7 @@
 {
   "name": "Organelle Rangers",
   "short_name": "Org Rangers",
-  "description": "A cell biology arcade fighting game (Mr. Almond).",
+  "description": "A cell biology arcade fighting game by Zanmann Studios.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

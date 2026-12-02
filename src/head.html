@@ -238,7 +238,32 @@ body.touch #pad{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;a
   body.touch #gameArea{flex:0 0 auto}
   body.touch #pad{position:fixed;inset:0;background:none;border:0;pointer-events:none;align-items:end;padding:0 max(14px,env(safe-area-inset-right,0)) 12px max(14px,env(safe-area-inset-left,0));opacity:.62}
   body.touch #pad>*{pointer-events:auto} #padMid{top:6px}
+  body.touch:not(.fighting) #pad{display:none} /* sideways, the controls float over the picture: only show them in a fight (menus are tapped) */
   body.touch #dpad{width:min(26vw,46vh,170px)} body.touch #btns{width:min(28vw,50vh,180px)}
+}
+#padArt{display:contents}
+/* phone held upright: the deck under the screen is the handheld drawing in pad/battle.png; the real buttons sit invisibly on top of the drawn ones */
+@media (orientation:portrait){
+  body.touch #pad{display:block;padding:0;background:#000;border-top:0;container-type:size}
+  body.touch #padArt{display:block;position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(100cqw,calc(100cqh * 1036 / 1518));aspect-ratio:1036/1518;background:url(%PAD_BATTLE%) center/100% 100% no-repeat}
+  body.touch #padArt #dpad{position:absolute;justify-self:auto;left:4.34%;top:37.15%;width:38.61%;height:26.35%;aspect-ratio:auto;background:none;border-radius:50%}
+  body.touch #padArt #dpad i,body.touch #padArt #dpad b{background:none;border:0;box-shadow:none;border-radius:6px}
+  body.touch #padArt #dpad .u,body.touch #padArt #dpad .d{left:35.3%;width:29.4%;height:29.4%} body.touch #padArt #dpad .u{top:6%} body.touch #padArt #dpad .d{bottom:6%}
+  body.touch #padArt #dpad .l,body.touch #padArt #dpad .r{top:35.3%;height:29.4%;width:29.4%} body.touch #padArt #dpad .l{left:6%} body.touch #padArt #dpad .r{right:6%}
+  body.touch #padArt #dpad i.on{background:rgba(255,255,255,.16);box-shadow:inset 0 4px 10px rgba(0,0,0,.6)}
+  body.touch #padArt #padMid{position:absolute;left:20.46%;top:12.91%;width:59.07%;height:9.22%;transform:none}
+  body.touch #padArt .pill{display:block;width:100%;height:100%;padding:0;border:0;border-radius:6px;background:none;color:transparent;font-size:0}
+  body.touch #padArt .pill.on{background:rgba(0,0,0,.14)}
+  body.touch #padArt #btns{position:absolute;left:0;top:0;width:100%;height:100%;justify-self:auto;aspect-ratio:auto;pointer-events:none}
+  body.touch #padArt .ab{pointer-events:auto;border:0;background:none;box-shadow:none;color:transparent;font-size:0;transform:none;filter:none;animation:none}
+  body.touch #padArt .ab small{display:none}
+  body.touch #padArt .ab.a{left:75.48%;top:42.89%;width:19.40%;height:13.64%;right:auto;bottom:auto} body.touch #padArt .ab.b{left:54.63%;top:50.72%;width:19.59%;height:13.83%;right:auto;bottom:auto} body.touch #padArt .ab.sp{left:51.45%;top:36.76%;width:14.19%;height:10.08%;right:auto;bottom:auto}
+  body.touch #padArt .ab.mega{left:67.66%;top:32.02%;width:25.87%;height:7.71%;right:auto;bottom:auto;border-radius:999px}
+  body.touch #padArt .ab.on,body.touch #padArt .ab.mega.on{transform:none;background:rgba(0,0,0,.24);box-shadow:inset 0 5px 12px rgba(0,0,0,.5)}
+  /* MEGA lights up gold when the meter is full, and sits dimmed until then */
+  body.touch #padArt .ab.mega:not(.ready){background:rgba(26,20,40,.38)}
+  body.touch #padArt .ab.mega.ready{background:rgba(255,210,31,.16);animation:padMega .6s ease-in-out infinite alternate}
+  @keyframes padMega{from{box-shadow:0 0 6px 2px rgba(255,210,31,.55)}to{box-shadow:0 0 20px 7px #ffd21f}}
 }
 body.touch .mbtn{font-size:3.6cqw;padding:1.3cqw 2.4cqw 1.3cqw 2.8cqw} body.touch .mbtn small{font-size:1.9cqw} body.touch .mlist{min-width:46cqw;gap:1.1cqw}
 body.touch #selHint,body.touch .hintline{font-size:1.5cqw}
@@ -252,6 +277,8 @@ body.touch #selHint,body.touch .hintline{font-size:1.5cqw}
 .logo2.in .lgw{animation:logoSlam .5s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes logoSlam{from{transform:scale(2.4);opacity:0}to{transform:none;opacity:1}}
 .logo2.small{transform:scale(.45);transform-origin:left bottom;margin-bottom:-1cqw}
+/* touch: the logo is drawn at 45% but its box keeps full height; pull that empty space out so the bigger touch buttons fit */
+body.touch #title .logo2.small{margin-top:-17cqw}
 body.story #pad{display:none!important}
 /* ---------- story mode ---------- */
 body.smui #pad{display:none!important}
@@ -270,6 +297,7 @@ body.smui #pad{display:none!important}
 #smChaps{display:grid;grid-template-columns:repeat(5,1fr);gap:.9cqw;width:90cqw}
 .smc{position:relative;display:flex;align-items:center;gap:.8cqw;padding:.5cqw;border:.22cqw solid #2c2546;background:#110e1c;min-height:6.4cqw}
 .smc i{width:5.4cqw;height:5.4cqw;flex:none;background-size:cover;border:.2cqw solid var(--c)} .smc b{position:absolute;top:.4cqw;right:.6cqw;font-family:var(--px);font-size:.8cqw;color:var(--mute)}
+.smc .smstars{position:absolute;bottom:.4cqw;right:2.6cqw;font-size:1.3cqw;color:var(--gold);letter-spacing:.1cqw}
 .smc span{font-size:1.45cqw;font-weight:700;line-height:1.1;padding-top:.8cqw} .smc em{position:absolute;bottom:.3cqw;right:.6cqw;color:#7dff7a;font-style:normal;font-size:1.6cqw}
 .smc.lock{opacity:.4;filter:grayscale(1)} .smc.now{border-color:var(--gold);box-shadow:0 0 1.4cqw -.2cqw var(--gold)} .smc.now b{color:var(--gold)}
 #smTitle{background:radial-gradient(60% 60% at 50% 50%,#1d1636,#05040a)!important;cursor:pointer}
@@ -378,6 +406,7 @@ body.smui #pad{display:none!important}
 }
 #smDiff b{color:#7dff7a;font-weight:400} #smDiff.hard b{color:var(--red)}
 #buildTag{position:absolute;right:.8cqw;bottom:.6cqw;z-index:20;font:400 .8cqw var(--px);color:rgba(255,255,255,.35);pointer-events:none}
+#smMission{position:fixed;inset:0;z-index:60;background:#07060c;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}#smMission iframe{width:100%;height:100%;border:0;display:block}
 #smNarr{position:absolute;left:8cqw;right:8cqw;bottom:2.4cqw;z-index:9;padding:1.2cqw 1.8cqw;background:rgba(8,6,16,.92);border:.3cqw solid var(--gold);cursor:pointer;font-family:var(--ui)}
 #smNarr b{font-family:var(--px);font-size:1.1cqw;color:var(--gold);font-weight:400} #smNarrT{margin:.6cqw 0 0;font-size:2.2cqw;font-weight:700;line-height:1.35;color:#fff}
 #smNarrMore{margin-top:.5cqw;font-family:var(--px);font-size:.9cqw;color:var(--mute);animation:blink 1s steps(2) infinite}

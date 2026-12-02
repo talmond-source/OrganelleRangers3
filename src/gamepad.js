@@ -50,6 +50,7 @@ const PAD = (() => {
     const now = {}; for (const k in B) now[k] = btn(gp, B[k]); for (let i = 0; i < 10; i++) now["b" + i] = btn(gp, i);
     if (!S.seen) { S.seen = true; const tag = document.getElementById("buildTag"); if (tag) tag.textContent += " · pad " + (std ? "std" : "raw " + gp.buttons.length + "/" + gp.axes.length); }
     const anyNow = Object.values(now).some(Boolean) || Object.values(dir).some(Boolean);
+    if (typeof APP !== "undefined" && APP.mode === "mission") { prev = now; dirPrev = dir; return; } // a Cell Rescue mission frame reads the controller itself
     if (anyNow) setUsing(true);
     if (!active) { prev = now; dirPrev = dir; return; }
     const edge = (k) => now[k] && !prev[k];

@@ -9,14 +9,23 @@ const CINE_END = T(SEC.end + 0.25); // the logo slam, on beat 2 of the bar after
 const S0 = (k) => T(SEC[k]); // a section's start, in seconds
 const RC_ORDER = ["nucleus", "mito", "atp", "ribosome", "rougher", "smoother", "golgi", "cytoplasm", "membrane", "dna", "rna", "mitosis", "crispr"];
 const RC_INFO = {
-  nucleus: ["NUCLEUS", "HOLDS THE GENOME"], mito: ["MITOCHONDRIA", "MAKES THE CELL'S ATP"], atp: ["ATP", "CARRIES THE ENERGY"],
+  nucleus: ["NUCLEUS", "HOLDS THE CELL'S DNA"], mito: ["MITOCHONDRIA", "MAKES THE CELL'S ATP"], atp: ["ATP", "CARRIES THE ENERGY"],
   ribosome: ["RIBOSOME", "BUILDS PROTEINS"], rougher: ["ROUGH ER", "FOLDS NEW PROTEINS"], smoother: ["SMOOTH ER", "MAKES LIPIDS · STORES CALCIUM"],
   golgi: ["GOLGI", "SORTS AND SHIPS"], cytoplasm: ["CYTOPLASM", "MOVES THE CARGO"], membrane: ["MEMBRANE", "GUARDS THE BORDER"],
   dna: ["DNA", "THE BLUEPRINT"], rna: ["RNA", "CARRIES THE MESSAGE"], mitosis: ["MITOSIS", "DIVIDES THE CELL"], crispr: ["CRISPR", "CUTS VIRUS DNA"],
   lysosome: ["LYSOSOME", "DIGESTS AND RECYCLES"],
 };
 const IIMG = {};
-function introArt() { for (const [k, src] of Object.entries(typeof INTRO_DATA === "undefined" ? {} : INTRO_DATA)) { const im = new Image(); im.src = src; IIMG[k] = im; } }
+function introArt() { for (const [k, src] of Object.entries(typeof INTRO_DATA === "undefined" ? {} : INTRO_DATA)) {
+  if (/\.mp4$/.test(src)) { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = src; IIMG[k] = v; continue; }
+  const im = new Image(); im.src = src; IIMG[k] = im; } }
+/* Cell Rescue's own intro scenes (tools/_crvid.js renders them): 0-15 s the bacterial colony and the Phage's mutation,
+   15-23 s the cell city at work. The video follows the cutscene clock, so it can't drift from the music. */
+function introFilm(g, from, l, L) { const v = IIMG["cr-intro"]; if (!v) return false; const want = from + l;
+  if (v.readyState >= 1 && Math.abs(v.currentTime - want) > 0.2) { try { v.currentTime = want; } catch (e) {} }
+  if (v.paused && !window.__hold) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  if (v.readyState < 2) return false; g.save(); g.imageSmoothingEnabled = false; g.drawImage(v, 0, 0, VIEW_W, VIEW_H); /* full frame: the letterbox bars sit over its edges, like every other shot */ g.restore(); return true; }
+function introFilmStop() { const v = IIMG["cr-intro"]; if (v && !v.paused) v.pause(); }
 const hsh = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const eOut = (u) => 1 - Math.pow(1 - clamp(u), 3), eIn = (u) => Math.pow(clamp(u), 2.2), eIO = (u) => ease(clamp(u));
 const lerpK = (t, a, b, from, to, f = eIO) => lerp(from, to, f((t - a) / (b - a)));
@@ -83,7 +92,7 @@ const CINE = {
     g.save(); g.globalAlpha = fade; g.font = "700 25px BC, 'Arial Narrow', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000"; g.fillText(s, VIEW_W / 2 + 2, VIEW_H - this.lb / 2 + 2); g.fillStyle = col; g.fillText(s, VIEW_W / 2, VIEW_H - this.lb / 2); g.restore(); },
   // a small "science check" tag in the top letterbox
   tag(g, t, a, b, text) { if (t < a || t > b) return; const k = clamp((t - a) / 0.2) * clamp((b - t) / 0.3), y = this.lb / 2; g.save(); g.globalAlpha = k; g.font = "10px P2, monospace"; g.textBaseline = "middle";
-    const w0 = g.measureText("SCIENCE CHECK").width + 16; g.fillStyle = "#ffd21f"; g.fillRect(24, y - 12, w0, 24); g.fillStyle = "#1a0b2e"; g.fillText("SCIENCE CHECK", 32, y + 1); g.fillStyle = "#ffe98a"; g.fillText(text, 24 + w0 + 12, y + 1); g.restore(); },
+    const w0 = g.measureText("SCIENCE CHECK").width + 16; g.fillStyle = "#ffd21f"; g.fillRect(24, y - 12, w0, 24); g.fillStyle = "#1a0b2e"; g.fillText("SCIENCE CHECK", 32, y + 1); g.fillStyle = "#ffe98a"; const room = VIEW_W - 36 - (24 + w0 + 12), tw = g.measureText(text).width; if (tw > room) g.font = `${Math.floor(10 * room / tw * 10) / 10}px P2, monospace`; g.fillText(text, 24 + w0 + 12, y + 1); g.restore(); },
   // comic speech bubble, typed out, with a tail pointing at (tx, ty)
   bubble(g, t, a, b, lines, x, y, tx, ty, o = {}) { if (t < a || t > b) return; const pop = eOut((t - a) / 0.14), fade = clamp((b - t) / 0.2), size = o.size || 30;
     g.save(); g.globalAlpha = fade; g.font = `${size}px Bangers, Impact, sans-serif`; const n = Math.floor((t - a) * 34), W = Math.max(...lines.map((l) => g.measureText(l).width)) + 44, H = lines.length * size * 1.05 + 26;
@@ -198,8 +207,18 @@ const CINE = {
     const RC = S0("rc"); this.lb = t < RC ? 58 : Math.max(0, 58 * (1 - (t - RC) / 0.25)); const L = this.lb;
     const sh = SEC_LEN.map(([k]) => k).filter((k) => t >= S0(k)).pop(), l = t - S0(sh), d = T(SEC_LEN.find(([k]) => k === sh)[1]);
     // ---- ACT 1: INFECTION ----
-    if (sh === "open") { // the stage the Rangers guard, barely lit
-      this.shot(g, "stage", 0.5, 0.5, lerpK(l, 0, d, 1.0, 1.1, (u) => u), 0, { alpha: 0.22 * clamp(l / 1.5) }); this.motes(g, t, "#7cf7df", 40, 3, 10);
+    if (sh !== "jobs" && sh !== "colony") introFilmStop();
+    if (sh === "open") { // the stage the Rangers guard: the lights come up on all fourteen of them, one after another
+      this.shot(g, "stage", 0.5, 0.5, lerpK(l, 0, d, 1.0, 1.08, (u) => u), 0, { alpha: 0.25 + 0.6 * clamp((l - 0.4) / 2.5) }); this.motes(g, t, "#7cf7df", 40, 3, 10);
+      const team = [...RC_ORDER, "lysosome"], back = team.filter((_, i) => i % 2), front = team.filter((_, i) => i % 2 === 0), z = lerpK(l, 0, d, 1.0, 1.08, (u) => u);
+      [[back, 0.7, 0.21, 0.13], [front, 0.86, 0.27, 0.115]].forEach(([row, fy, hgt, gap], r) => row.forEach((id, i) => {
+        const M = INTRO_META.rollcall[id]; if (!M) return; const sc = (VIEW_H * hgt * z) / 520, x = VIEW_W / 2 + (i - (row.length - 1) / 2) * VIEW_W * gap * z, foot = VIEW_H / 2 + (VIEW_H * fy - VIEW_H / 2) * z;
+        const k = clamp((l - 0.9 - (r ? i * 2 + 1 : i * 2) * 0.17) / 0.35);
+        this.rc(g, id, 3, x, foot, sc, { tint: "#0b0716" }); if (k > 0) this.rc(g, id, 3, x, foot, sc, { alpha: k }); }));
+    } else if (sh === "jobs") { // Cell Rescue's cell city: every Ranger at work
+      if (!introFilm(g, 15, l, L)) this.shot(g, "stage", 0.5, 0.5, 1.05, 0, { alpha: 0.5 });
+    } else if (sh === "colony") { // outside the cell: phages hunting bacteria, and the one that mutated
+      if (!introFilm(g, 0, l * (15 / d), L)) { g.fillStyle = "#08101c"; g.fillRect(0, 0, VIEW_W, VIEW_H); this.motes(g, t, "#9dff6a", 30, 5, 12); }
     } else if (sh === "rise") {
       const cy = l < d * 0.55 ? lerpK(l, 0, d * 0.55, 0.78, 0.3) : lerpK(l, d * 0.55, d, 0.3, 0.2), z = l < d * 0.55 ? lerpK(l, 0, d * 0.55, 1.55, 1.15) : lerpK(l, d * 0.55, d, 1.15, 1.6, eIn);
       this.shot(g, "phage-rise", 0.55, cy, z, lerpK(l, 0, d, -0.04, 0.02)); this.motes(g, t, "#9dff6a", 26, 9, 30);
@@ -279,14 +298,17 @@ const CINE = {
   /* captions (bottom letterbox) and science tags (top): [section, from, to, text, colour]. Times are within the section;
      a negative "to" counts back from the section's end. Each stays up long enough to be read: see readTimes() */
   TEXT: [["open", 0.3, -0.05, "Inside every living cell, an army stands guard."],
-    ["rise", 0.3, 5.0, "A BACTERIOPHAGE: a virus that hunts cells.", "#c6ff9a"], ["rise", 5.1, -0.1, "It can't copy itself. It needs a cell."],
-    ["inject", 0.25, 5.3, "It grips the cell membrane and punches through..."], ["inject", 5.35, -0.1, "...then injects its own DNA.", "#c6ff9a"],
+    ["jobs", 0.3, 3.9, "Every Ranger is a part of the cell with a job to do."], ["jobs", 4.0, -0.1, "Do the job, and the cell lives. Fail, and it dies.", "#c6ff9a"],
+    ["colony", 0.3, 4.9, "Outside the cell, phages hunt bacteria in the dark."], ["colony", 5.0, 9.6, "Phages are viruses that can only infect bacteria."],
+    ["colony", 9.7, -0.1, "Somehow, one phage's tail fibers could grip OUR eukaryotic cells.", "#c6ff9a"],
+    ["rise", 0.3, 5.0, "THE PHAGE: a bacteriophage that hunts cells like ours.", "#c6ff9a"], ["rise", 5.1, -0.1, "Its fatal flaw, like any virus: it can't copy itself without a host cell."],
+    ["inject", 0.25, 5.3, "It grips the cell membrane and punches through..."], ["inject", 5.35, -0.1, "...then injects its own viral DNA.", "#c6ff9a"],
     ["dna1", 0.3, -0.1, "But this virus doesn't attack. Not yet."],
-    ["dna2", 0.3, 5.3, "It splices itself into the cell's own DNA."], ["dna2", 5.4, -0.1, "Now it's a PROPHAGE: a sleeper, waiting.", "#c6ff9a"],
-    ["dna2", 5.6, -0.1, "THIS IS THE LYSOGENIC CYCLE", null, "tag"],
-    ["visor", 0.3, 3.9, "Until the signal comes."], ["visor", 4.4, -0.1, "And the sleeper wakes up inside a Ranger.", "#c6ff9a"],
-    ["blind", 3.0, -0.1, "LYSOSOMES BUD OFF THE GOLGI APPARATUS", null, "tag"],
-    ["reflect", 0.4, -0.1, "BACTERIA REALLY USE CRISPR TO CUT UP VIRUS DNA", null, "tag"]],
+    ["dna2", 0.3, 5.3, "It writes itself into the cell's own DNA, like a sleeper agent."], ["dna2", 5.4, -0.1, "Now it's a PROPHAGE: a sleeper, waiting within the DNA of its host.", "#c6ff9a"],
+    ["dna2", 5.6, -0.1, "LYSOGENIC CYCLE: STRESS CAN SWITCH THE VIRUS ON", null, "tag"],
+    ["visor", 0.3, 3.9, "Until the signal comes."], ["visor", 4.4, -0.1, "The viral DNA switches on, and wakes up inside a Ranger.", "#c6ff9a"], ["visor", 4.6, -0.1, "THE LYTIC CYCLE BEGINS", null, "tag"],
+    ["blind", 3.0, -0.1, "LYSOSOMES FORM ON & BUD OFF OF THE GOLGI APPARATUS", null, "tag"],
+    ["reflect", 0.4, -0.1, "BACTERIA USE CRISPR TO CUT VIRUS DNA, LIKE A RESTRICTION ENZYME THEY CAN AIM", null, "tag"]],
   post(g, t) {
     if (this.lb <= 0) return;
     for (const [k, a, b, s, c, kind] of this.TEXT) { const s0 = S0(k), e = b < 0 ? S0(k) + T(SEC_LEN.find(([n]) => n === k)[1]) + b : s0 + b; this[kind || "caption"](g, t, s0 + a, e, s, c || undefined); }

@@ -1,7 +1,80 @@
 /* ================= Audio: synthesized arcade SFX + driving music loop (no files needed) ================= */
 const AUDIO = {
   ctx: null, on: true, music: null, vol: 0.55,
-  init() { if (this.ctx) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.master = this.ctx.createGain(); this.master.gain.value = this.vol; this.master.connect(this.ctx.destination); this.noiseBuf = this.makeNoise(); } catch (e) { this.ctx = null; } },
+  init() { if (this.ctx) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.master = this.ctx.createGain(); this.master.gain.value = this.vol; this.master.connect(this.ctx.destination); this.noiseBuf = this.makeNoise(); } catch (e) { this.ctx = null; } this.loadTrack(); this.keepAlive(); },
+  // called from every tap/click handler that can start sound: lets iOS play the streamed version later without a tap
+  prime() { if (this.ctx && typeof MUSIC_SRC !== "undefined") this.trackEl(); },
+  /* ---- the game's music: one recorded track (Phage Fire) under menus, fights, the story and missions ----
+     It plays its intro once, then loops 12.8-115.2 s (the file carries 3 s past the loop end, so the loop is seamless
+     whatever padding the decoder adds). Changing screens only changes its volume; it never restarts. */
+  LOOP: [12.8, 115.2], LEVEL: { menu: 0.6, fight: 0.42, mission: 0.36 }, trackBuf: null, trackState: "",
+  /* Two ways to play it, so the song plays on every device: 1) load the whole file and decode it (exact, seamless loop);
+     2) if a device won't decode it, stream it through an <audio> element routed into the same volume control.
+     There is no other music to fall back on: if both fail, the game is silent and Settings shows why (musicStatus). */
+  trackErr: "", trackHow: "",
+  loadTrack() {
+    if (!this.ctx || this.trackState || typeof MUSIC_SRC === "undefined") return; this.trackState = "loading";
+    const note = (m) => { this.trackErr += (this.trackErr ? " / " : "") + m; }, msg = (e) => String((e && (e.message || e.name)) || e || "?");
+    const viaFetch = () => fetch(MUSIC_SRC).then((r) => { if (!r.ok && r.status !== 0) throw new Error("fetch " + r.status); return r.arrayBuffer(); });
+    const viaXHR = () => new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open("GET", MUSIC_SRC); x.responseType = "arraybuffer";
+      x.onload = () => (x.response && x.response.byteLength ? ok(x.response) : no(new Error("xhr " + x.status))); x.onerror = () => no(new Error("xhr failed")); x.send(); });
+    const decode = (a) => new Promise((ok, no) => { try { const p = this.ctx.decodeAudioData(a, ok, (e) => no(e || new Error("decode failed"))); if (p && p.catch) p.catch(no); } catch (e) { no(e); } });
+    viaFetch().catch((e) => { note(msg(e)); return viaXHR(); })
+      .then((a) => { if (!a || !a.byteLength) throw new Error("empty file"); return decode(a); })
+      .then((b) => { this.trackBuf = b; this.trackState = "ready"; this.trackHow = "decoded"; this.trackGo(); })
+      .catch((e) => { note(msg(e)); this.trackState = "element"; this.trackHow = "streamed"; this.trackGo(); });
+  },
+  trackGo() { const k = this.wantTrack; this.wantTrack = null; if (k && !this.music && this.on) this.startMusic(k); },
+  // the <audio> element: made inside the first tap (iOS only lets a page start media after a tap), then reused
+  trackEl() {
+    if (this.el || typeof MUSIC_SRC === "undefined") return this.el; const a = new Audio(); a.src = MUSIC_SRC; a.preload = "auto"; a.setAttribute("playsinline", "");
+    a.addEventListener("timeupdate", () => { const end = Math.min(this.LOOP[1], (a.duration || 1e9) - 0.4); if (a.currentTime >= end) a.currentTime = this.LOOP[0] + Math.max(0, a.currentTime - end); });
+    a.addEventListener("ended", () => { a.currentTime = this.LOOP[0]; a.play().catch(() => {}); });
+    a.addEventListener("error", () => { this.trackErr += (this.trackErr ? " / " : "") + "stream error " + (a.error ? a.error.code : "?"); if (this.trackState === "element") this.trackState = "failed"; });
+    try { this.elNode = this.ctx.createMediaElementSource(a); } catch (e) { this.elNode = null; }
+    a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { if (!this.music || this.music.el !== a) a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); else a.muted = false;
+    return (this.el = a);
+  },
+  playTrack(kind, at) {
+    const c = this.ctx, g = c.createGain(); g.gain.value = 0.0001; g.connect(this.master);
+    if (this.trackState === "element") {
+      const a = this.trackEl(); if (!a) return; if (this.elNode) { try { this.elNode.disconnect(); } catch (_) {} this.elNode.connect(g); }
+      if (!a.dataset.started) { a.dataset.started = "1"; try { a.currentTime = kind === "fight" ? this.LOOP[0] : 0; } catch (_) {} }
+      a.muted = false; const p = a.play(); if (p && p.catch) p.catch((e) => { this.trackErr += (this.trackErr ? " / " : "") + "play: " + (e.name || e); });
+      this.music = { kind: "track", el: a, g, id: 0 }; this.trackLevel(kind, 0.25); return;
+    }
+    const s = c.createBufferSource(); s.buffer = this.trackBuf; s.loop = true; [s.loopStart, s.loopEnd] = this.LOOP;
+    s.connect(g); s.start(c.currentTime + 0.05, at ?? (kind === "fight" ? this.LOOP[0] : 0));
+    s.onended = () => { if (this.music && this.music.src === s) { this.music.dead = true; this.wake(); } }; // stopped by the phone, not by us
+    this.music = { kind: "track", src: s, g, id: 0 }; this.trackLevel(kind, 0.25);
+  },
+  musicStatus() {
+    if (!SET.sound) return "MUSIC: OFF"; if (!this.ctx) return "MUSIC: STARTS AFTER YOUR FIRST TAP";
+    if (this.trackState === "ready") return "MUSIC: PHAGE FIRE ✓" + (this.music && this.music.kind === "track" ? " (PLAYING)" : "");
+    if (this.trackState === "element") return "MUSIC: PHAGE FIRE ✓ STREAMED" + (this.music && this.music.kind === "track" ? " (PLAYING)" : "") + (this.trackErr ? " · " + this.trackErr : "");
+    if (this.trackState === "loading" || this.trackState === "") return "MUSIC: LOADING…";
+    return "MUSIC FAILED: " + (this.trackErr || "unknown");
+  },
+  trackLevel(kind, ramp = 0.8) { const m = this.music; if (!m || m.kind !== "track") return; m.mode = kind; m.g.gain.setTargetAtTime(this.LEVEL[kind] ?? this.LEVEL.menu, this.ctx.currentTime, ramp / 3); },
+  /* ---- keeping the music alive on phones ----
+     iOS pauses (or "interrupts") audio when the app goes to the background, the screen locks, or a call or alarm
+     comes in, and it does not start it again by itself. So: pause cleanly when hidden, and whenever the game is
+     visible again (and once a second as a safety net, and on every tap) put the music back where it should be. */
+  keepAlive() {
+    if (this.alive || !this.ctx) return; this.alive = true;
+    const vis = () => (document.hidden ? this.sleep() : this.wake());
+    document.addEventListener("visibilitychange", vis); addEventListener("pageshow", () => this.wake()); addEventListener("pagehide", () => this.sleep()); addEventListener("focus", () => this.wake());
+    try { this.ctx.addEventListener("statechange", () => { if (!document.hidden && this.ctx.state !== "running") setTimeout(() => this.wake(), 300); }); } catch (_) {}
+    setInterval(() => this.wake(), 1000);
+  },
+  sleep() { const c = this.ctx; if (!c) return; this.asleep = true; const m = this.music; if (m && m.el) m.el.pause(); if (c.state === "running") c.suspend().catch(() => {}); },
+  wake() {
+    const c = this.ctx; if (!c || document.hidden) return; this.asleep = false;
+    if (c.state !== "running" && c.state !== "closed") c.resume().catch(() => {});
+    const m = this.music; if (!this.on || !m || m.kind !== "track") return;
+    if (m.el) { const a = m.el; if (a.ended || a.currentTime >= this.LOOP[1]) { try { a.currentTime = this.LOOP[0]; } catch (_) {} } if (a.paused) a.play().catch(() => {}); }
+    else if (m.dead) { const mode = m.mode || "menu"; try { m.g.disconnect(); } catch (_) {} this.music = null; this.playTrack(mode, this.LOOP[0]); }
+  },
   makeNoise() { const b = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.6, this.ctx.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; },
   tone(f, d, type = "square", v = 0.2, when = 0, slide) { const c = this.ctx; if (!c || !this.on) return; const t = c.currentTime + when; const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(this.master); o.start(t); o.stop(t + d + 0.02); },
   noise(d, v = 0.3, f = 1200, q = 1, when = 0, type = "bandpass") { const c = this.ctx; if (!c || !this.on) return; const t = c.currentTime + when; const s = c.createBufferSource(); s.buffer = this.noiseBuf; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(fl).connect(g).connect(this.master); s.start(t); s.stop(t + d + 0.02); },
@@ -49,7 +122,10 @@ const AUDIO = {
   },
   /* 90s arcade loop: driving bass, square lead, noise drums */
   startMusic(kind = "fight") {
-    if (!this.ctx || this.music) return; if (kind === "menu") return this.playScore(TITLE_SCORE, 0, "menu"); const c = this.ctx; const bpm = kind === "menu" ? 112 : 148, beat = 60 / bpm; let next = c.currentTime + 0.1, step = 0;
+    if (!this.ctx) return; if (this.music && this.music.kind === "track") return this.trackLevel(kind); if (this.music) return;
+    if (this.trackState === "ready" || this.trackState === "element") return this.playTrack(kind); if (this.trackState !== "failed" && typeof MUSIC_SRC !== "undefined") { this.wantTrack = kind; this.loadTrack(); return; }
+    return; // no other music: the old chiptune title/fight loops are gone (the old fight loop below is kept only as dead code)
+    if (kind === "menu") return this.playScore(TITLE_SCORE, 0, "menu"); const c = this.ctx; const bpm = kind === "menu" ? 112 : 148, beat = 60 / bpm; let next = c.currentTime + 0.1, step = 0;
     const bassA = [45, 45, 57, 45, 48, 48, 60, 48, 43, 43, 55, 43, 50, 50, 52, 55], lead = [69, 0, 72, 74, 0, 72, 69, 67, 69, 0, 64, 67, 0, 69, 72, 76];
     const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
     const g = c.createGain(); g.gain.value = 0.32; g.connect(this.master);
@@ -68,7 +144,7 @@ const AUDIO = {
     };
     this.music = { id: setInterval(tick, 50), g }; tick();
   },
-  stopMusic() { if (this.music) { clearInterval(this.music.id); try { this.music.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03); } catch (_) {} const g = this.music.g; setTimeout(() => g.disconnect(), 200); this.music = null; } },
+  stopMusic() { if (this.music) { clearInterval(this.music.id); try { this.music.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03); } catch (_) {} const g = this.music.g, src = this.music.src, el = this.music.el; setTimeout(() => { if (src) try { src.stop(); } catch (_) {} if (el && (!this.music || this.music.el !== el)) el.pause(); g.disconnect(); }, 200); this.music = null; } this.wantTrack = null; },
   /* plays a step-sequenced score (see CHIP below) on the audio clock; offset = where in the score to start, in seconds.
      music.base is the audio time of the score's 0, so a cutscene can read its own time off the audio clock */
   playScore(score, offset = 0, kind = "score") {

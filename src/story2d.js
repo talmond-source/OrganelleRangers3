@@ -3,6 +3,23 @@
    story battles, the Battle 2 megaform question and the slowed, narrated megaform, then the report card.
    Progress is saved on the device (localStorage) after every step, so a class can pick up where it left off.
    Score = questions answered right on the FIRST try (one check-in and one megaform question per chapter). */
+/* Speech text: *words in asterisks* show in italics (inner thoughts). A line too long for one speech box on a phone held
+   upright continues in a second box (tap to go on), split at a sentence break. SM_MAX counts visible characters. */
+const SM_MAX = 118;
+function smRich(text) { const out = []; let it = false; for (const ch of text) { if (ch === "*") { it = !it; continue; } out.push([ch, it]); } return out; }
+function smHtml(rich, n) { let h = "", open = false; for (let k = 0; k < n; k++) { const [ch, it] = rich[k]; if (it !== open) { h += it ? "<i>" : "</i>"; open = it; } h += ch === "<" ? "&lt;" : ch === ">" ? "&gt;" : ch === "&" ? "&amp;" : ch; } return open ? h + "</i>" : h; }
+function smChunks(text) {
+  const vis = (s) => s.replace(/\*/g, "").length; if (vis(text) <= SM_MAX) return [text];
+  const sents = text.split(/(?<=[.!?\u2026]["\u201d\u2019)*]*)\s+(?=[A-Z\u00a1\u00bf"\u201c*(])/); const out = []; let cur = "";
+  // a single sentence that is too long: break after a colon, semicolon or comma if there is one, otherwise between words
+  const pushLong = (s) => { while (vis(s) > SM_MAX) { let cut = -1; for (const m of s.matchAll(/[:;,\u2014]\s/g)) if (vis(s.slice(0, m.index + 1)) <= SM_MAX && m.index > 25) cut = m.index + 1;
+      if (cut < 0) { const sp = s.lastIndexOf(" ", s.length - (vis(s) - SM_MAX)); cut = sp > 0 ? sp : SM_MAX; }
+      out.push(s.slice(0, cut).trim()); s = s.slice(cut).trim(); } return s; };
+  for (const s of sents) { if (!cur) cur = vis(s) > SM_MAX ? pushLong(s) : s; else if (vis(cur + " " + s) <= SM_MAX) cur += " " + s; else { out.push(cur); cur = vis(s) > SM_MAX ? pushLong(s) : s; } }
+  if (cur) out.push(cur);
+  for (let k = 0; k < out.length - 1; k++) if ((out[k].match(/\*/g) || []).length % 2) { out[k] += "*"; out[k + 1] = "*" + out[k + 1]; }
+  return out;
+}
 const SM_KEY = "or3story";
 const SPK = { NUCLEUS: "nucleus", RNA: "rna", RIBOSOME: "ribosome", "ROUGH ER": "rougher", GOLGI: "golgi", MEMBRANE: "membrane", CYTOPLASM: "cytoplasm", MITO: "mito",
   ATP: "atp", SMOOTHER: "smoother", DNA: "dna", MITOSIS: "mitosis", CRISPR: "crispr", LYSOSOME: "lysosome", PHAGE: "phage" };
@@ -45,7 +62,7 @@ const SM = {
     this.el("smWho").innerHTML = `${smEsc(S.name)}${S.period ? " · " + smEsc(S.period) : ""} <span>SCORE ${this.score().right} / ${this.score().total}</span>`;
     this.el("smChaps").innerHTML = STORY.map((ch, i) => { const st = S.done || i < S.ch ? "done" : i === S.ch ? "now" : "lock";
       const pl = ch.player === "choose" ? "nucleus" : ch.player;
-      return `<div class="smc ${st}" style="--c:${BYID[pl] ? BYID[pl].hex : "#fff"}"><i style="background-image:url(${PORTRAITS[pl]})"></i><b>${ch.finale ? "FINALE" : "CH " + (i + 1)}</b><span>${smEsc(ch.title)}</span>${st === "done" ? "<em>✔</em>" : ""}</div>`; }).join("");
+      return `<div class="smc ${st}" style="--c:${BYID[pl] ? BYID[pl].hex : "#fff"}"><i style="background-image:url(${PORTRAITS[pl]})"></i><b>${ch.finale ? "FINALE" : "CH " + (i + 1)}</b><span>${smEsc(ch.title)}</span>${st === "done" ? "<em>✔</em>" : ""}${S.stars && S.stars[i] ? `<small class="smstars" title="Mission rating">${"★".repeat(S.stars[i])}${"☆".repeat(3 - S.stars[i])}</small>` : ""}</div>`; }).join("");
     const go = this.el("smGo"); go.textContent = S.done ? "REPLAY (STARTS A NEW REPORT CARD)" : S.ch === 0 && S.stage === "open" ? "BEGIN THE STORY" : "CONTINUE: " + (STORY[S.ch].finale ? "FINALE" : "CHAPTER " + (S.ch + 1));
     go.onclick = () => { AUDIO.sfx("confirm"); if (S.done) { S.ch = 0; S.stage = "open"; S.done = false; S.answers = []; S.losses = {}; S.started = new Date().toISOString(); this.store(); } this.run(); };
     this.el("smCard").onclick = () => { AUDIO.sfx("confirm"); this.reportCard(); };
@@ -77,7 +94,7 @@ const SM = {
           S.stage = "b1"; this.store();
         }
         if (ch.player === "choose" && !S.pick) { S.pick = await A(this.choose()); this.store(); }
-        if (S.stage === "b1") { await A(this.battle(ch, 1)); S.stage = "mid"; this.store(); }
+        if (S.stage === "b1") { await A(ch.mission ? this.mission(ch) : this.battle(ch, 1)); S.stage = "mid"; this.store(); }
         if (S.stage === "mid") { await A(this.panel(ch.mid, ch)); S.stage = "b2"; this.store(); }
         if (S.stage === "b2") { await A(this.battle(ch, 2)); S.stage = "end"; this.store(); }
         if (S.stage === "end") {
@@ -98,7 +115,7 @@ const SM = {
 
   music() { if (!AUDIO.music || AUDIO.music.kind !== "menu") APP.setMusic("menu"); },
   // this chapter's pictures (waited for, up to 10 s) and the next chapter's (in the background); older ones are let go to save memory
-  chapterArt(i) { const keys = (c) => (c ? [...c.open, c.mid, c.end].map((p) => p.img) : []), now = new Set(keys(STORY[i])), next = keys(STORY[i + 1]);
+  chapterArt(i) { const keys = (c) => (c ? [...c.open, c.mid, c.end].map((p) => p.img).concat(c.mission ? [c.id + "-m"] : []) : []), now = new Set(keys(STORY[i])), next = keys(STORY[i + 1]);
     for (const k of Object.keys(STORY_IMG)) if (!now.has(k) && !next.includes(k)) { delete STORY_IMG[k]; delete _storyLoad[k]; }
     next.forEach(storyImg); return Promise.race([Promise.all([...now].map(storyImg)), new Promise((r) => setTimeout(r, 10000))]); },
   /* a full-screen title card */
@@ -121,12 +138,12 @@ const SM = {
       const id = SPK[who], col = BYID[id] ? BYID[id].hex : "#fff", box = this.el("smLine");
       box.hidden = false; box.style.setProperty("--c", col); this.el("smPort").style.backgroundImage = PORTRAITS[id] ? `url(${PORTRAITS[id]})` : "none";
       this.el("smWhoN").textContent = SPK_NAME[who] || who; const tx = this.el("smText"); tx.textContent = "";
-      await this.type(tx, text); if (G !== this.gen) return dead(); await this.tap(); if (G !== this.gen) return dead();
+      for (const part of smChunks(text)) { tx.textContent = ""; await this.type(tx, part); if (G !== this.gen) return dead(); await this.tap(); if (G !== this.gen) return dead(); }
     }
   },
   // types text out; a press finishes it at once
-  type(el, text) { return new Promise((res) => { let i = 0, skip = false; const G = this.gen; this.wait = () => { skip = true; };
-    const step = () => { if (G !== this.gen) return; if (skip) i = text.length; else i += 1; el.textContent = text.slice(0, i); if (i >= text.length) { this.wait = null; res(); return; } setTimeout(step, 22); }; step(); }); },
+  type(el, text) { return new Promise((res) => { let i = 0, skip = false; const G = this.gen, rich = smRich(text); this.wait = () => { skip = true; };
+    const step = () => { if (G !== this.gen) return; if (skip) i = rich.length; else i += 1; el.innerHTML = smHtml(rich, i); if (i >= rich.length) { this.wait = null; res(); return; } setTimeout(step, 22); }; step(); }); },
   tap() { return new Promise((res) => { this.el("smMore").hidden = false; const t0 = performance.now(); this.wait = () => { if (performance.now() - t0 < 250) return; this.wait = null; this.el("smMore").hidden = true; res(); }; }); },
 
   /* ---------- questions (the Cell Rescue bio-scan style) ---------- */
@@ -177,7 +194,34 @@ const SM = {
       const G = this.gen; await this.card("DEFEATED", "Try again. " + smName(ch.foe) + " is a little weaker now.", "lose"); if (G !== this.gen) return new Promise(() => {});
     }
   },
-  prefight(ch, n) { return new Promise((res) => { APP.mode = "story"; this.show("smPre"); const me = this.me(ch), fo = ch.foe;
+  /* ---------- 1.1: the chapter's Cell Rescue mission, played in a frame (mission/index.html) ---------- */
+  missionBrief(ch) { return new Promise((res) => { APP.mode = "story"; this.show("smPre"); const me = this.me(ch), fo = ch.foe, M = ch.mission;
+    this.el("smPreN").textContent = "MISSION · " + M.type; this.el("smPreP").textContent = M.name.toUpperCase() + ". " + M.brief;
+    this.el("smPreRule").textContent = "A Cell Rescue mission: the controls are shown when it starts. Rangers can't be hurt here; the mission is about doing the organelle's real job.";
+    this.el("smPreL").style.cssText = `--c:${BYID[M.cr].hex};background-image:url(${PORTRAITS[M.cr]})`; this.el("smPreR").style.cssText = `--c:${BYID[fo] ? BYID[fo].hex : "#7c4"};background-image:url(${PORTRAITS[fo]})`;
+    this.el("smPreR").classList.toggle("inf", fo !== "phage"); this.el("smPreGo").textContent = "START MISSION";
+    this.el("smPreGo").onclick = () => { AUDIO.sfx("confirm"); res(); }; this.menuKeys(["smPreGo"]); }); },
+  async mission(ch) {
+    const M0 = ch.mission, key = (ch.id || M0.cr) + "-m", G0 = this.gen;
+    await this.panel({ img: key, side: 0, lines: M0.pre, cap: M0.cap }, ch); if (G0 !== this.gen) return new Promise(() => {});
+    await this.missionBrief(ch);
+    const S = this.S, M = ch.mission, box = this.el("smMission");
+    const r = await new Promise((res) => {
+      this.show(null); this.keyNav = null; APP.mode = "mission"; APP.setMusic("mission");
+      const f = document.createElement("iframe"); f.title = "Cell Rescue mission"; f.setAttribute("allow", "gamepad; autoplay; fullscreen");
+      f.src = "mission/index.html?" + new URLSearchParams({ mission: M.cr, zone: M.zone, name: S.name || "Ranger" });
+      box.replaceChildren(f); box.hidden = false;
+      const end = (v) => { removeEventListener("message", on); this.missionEnd = null; box.hidden = true; box.replaceChildren(); APP.mode = "story"; this.music(); res(v); };
+      const on = (e) => { const d = e.data || {}; if (d.source !== "cell-rescue" || e.source !== f.contentWindow) return;
+        if (d.type === "ready") { try { f.focus(); f.contentWindow.focus(); } catch (_) {} }
+        else if (d.type === "done") { if (d.stars) { S.stars = S.stars || {}; S.stars[S.ch] = Math.max(S.stars[S.ch] || 0, d.stars); } (d.answers || []).forEach((a) => this.record({ ch: S.ch, kind: "mission", q: a.question, right: !!a.correct, tries: a.correct ? 0 : 1, solved: true }, {})); end("done"); }
+        else if (d.type === "quit" || d.type === "error") end("quit"); };
+      addEventListener("message", on); this.missionEnd = () => end("quit");
+    });
+    if (r === "quit") throw "quit";
+    await this.panel({ img: key, side: 1, lines: M0.post }, ch);
+  },
+  prefight(ch, n) { return new Promise((res) => { APP.mode = "story"; this.show("smPre"); const me = this.me(ch), fo = ch.foe; this.el("smPreGo").textContent = "FIGHT!";
     this.el("smPreN").textContent = "BATTLE " + n + (n === 2 ? " · MEGAFORM ROUND" : "");
     this.el("smPreP").textContent = (n === 1 ? ch.b1 : ch.b2).intro;
     this.el("smPreRule").textContent = n === 1 ? "Win with punches, kicks and specials. Megaforms are locked this round." : `Break ${smName(fo)}'s first health bar, then answer a question about ${smName(me)} to fire ${ch.mega.name}.`;
@@ -253,14 +297,14 @@ const SM = {
     const chDone = S.done ? STORY.length : S.ch; g.fillText(`Chapters completed: ${chDone} of ${STORY.length}${S.done ? "  (story finished!)" : ""}    Difficulty: ${S.hard ? "Hard" : "Normal"}`, 80, 435);
     g.fillStyle = "#f3f0f8"; g.fillRect(1180, 280, 440, 180); g.fillStyle = "#3a1d6e"; g.font = "bold 90px Arial"; g.textAlign = "center"; g.fillText(`${s.right}/${s.total}`, 1400, 390);
     g.font = "bold 26px Arial"; g.fillText("RIGHT ON THE FIRST TRY", 1400, 435); g.textAlign = "left";
-    g.font = "24px Arial"; g.fillStyle = "#555"; g.fillText("Each chapter has a check-in question and a megaform question. Only first tries count toward the score; later tries are shown for practice.", 80, 500);
+    g.font = "24px Arial"; g.fillStyle = "#555"; g.fillText("Each chapter has a check-in question, a mission question and a megaform question. Only first tries count toward the score.", 80, 500);
     // table
     const cols = [80, 210, 380, 1290, 1480], rowH = 46; let y = 560;
     g.fillStyle = "#3a1d6e"; g.fillRect(70, y - 36, W - 140, 50); g.fillStyle = "#fff"; g.font = "bold 24px Arial";
     ["CH", "TYPE", "QUESTION", "FIRST TRY", "TRIES"].forEach((h, i) => g.fillText(h, cols[i], y)); y += rowH;
     const rows = S.answers.filter((x) => !x.retry); g.font = "22px Arial";
     rows.forEach((r, i) => { if (y > H - 120) return; if (i % 2) { g.fillStyle = "#f6f4fa"; g.fillRect(70, y - 32, W - 140, rowH); }
-      g.fillStyle = "#1d1a24"; g.fillText(STORY[r.ch] && STORY[r.ch].finale ? "F" : String(r.ch + 1), cols[0], y); g.fillText(r.kind === "check" ? "Check-in" : "Megaform", cols[1], y);
+      g.fillStyle = "#1d1a24"; g.fillText(STORY[r.ch] && STORY[r.ch].finale ? "F" : String(r.ch + 1), cols[0], y); g.fillText(r.kind === "check" ? "Check-in" : r.kind === "mission" ? "Mission" : "Megaform", cols[1], y);
       let q = r.q; while (g.measureText(q).width > 880) q = q.slice(0, -4) + "…"; g.fillText(q, cols[2], y);
       g.fillStyle = r.right ? "#127a3c" : "#b3261e"; g.font = "bold 22px Arial"; g.fillText(r.right ? "✔ Correct" : "✘ Missed", cols[3], y); g.font = "22px Arial"; g.fillStyle = "#1d1a24"; g.fillText(String(r.tries + (r.solved ? 1 : 0)), cols[4], y); y += rowH; });
     if (!rows.length) { g.fillStyle = "#777"; g.fillText("No questions answered yet.", cols[2], y); }

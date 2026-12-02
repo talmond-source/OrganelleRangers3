@@ -70,7 +70,7 @@ function TITLE_SCORE(c, B, base, t0, t1) { steps(base, t0, t1, (bar, s, t) => { 
 /* ---------- the story intro ----------
    Section lengths in bars. Shots in intro2d.js start on these bars, and every shot is long enough for its captions to be
    typed out and then read (about 1.2 s + 0.3 s a word), since students learn from them. */
-const SEC_LEN = [["open", 4], ["rise", 8], ["inject", 7], ["dna1", 4], ["dna2", 8], ["visor", 7], ["blind", 6], ["looms", 6], ["leap", 3],
+const SEC_LEN = [["open", 5], ["jobs", 6], ["colony", 11], ["rise", 8], ["inject", 7], ["dna1", 4], ["dna2", 8], ["visor", 7], ["blind", 6], ["looms", 6], ["leap", 3],
   ["close", 2], ["wide", 3], ["reflect", 4], ["call", 7], ["rc", 26], ["group", 2], ["lyso", 3]];
 const SEC = {}; { let b = 0; for (const [k, n] of SEC_LEN) { SEC[k] = b; b += n; } SEC.end = b; }
 const RC_BARS = 2; // each Ranger's roll call: dive, land, hand sign, signature pose

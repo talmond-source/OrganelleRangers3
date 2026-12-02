@@ -5,6 +5,8 @@ import sys, base64, os, json, io
 HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
 from PIL import Image
 args = sys.argv[1:]; LOCAL = 'local' in args
+# The student repo (OrganelleRangers3) has a .student-edition file: no touchscreen controls there (tools/student_edition.py)
+sys.path.insert(0, 'tools'); import student_edition; STUDENT = student_edition.ON
 # Pictures are written as separate files in ../assets/ (named by content, so browsers can cache them forever)
 # instead of being packed into the page as base64 text: the page stays small enough for consoles and Chromebooks.
 import hashlib, shutil
@@ -24,6 +26,9 @@ fonts = "\n".join([face('P2', 'press-start-2p-latin-400-normal.woff2'), face('Ba
 head = open('head.html').read().replace('/*FONTS*/', fonts)
 PWA = '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">\n<script>if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>'
 head = head.replace('<!--PWA-->', '' if LOCAL else PWA)
+# Portrait touch controller art (pad/battle.png for fights and menus; pad/mission.png is embedded in mission/index.html by tools/pad_mission.py)
+pad_battle = '' if STUDENT else put('pad', 'battle', webp(Image.open('pad/battle.png').convert('RGB'), quality=90, method=6), 'webp')
+head = head.replace('%PAD_BATTLE%', pad_battle)
 # sprite atlases (built by tools/prep_sprites.py) and the Cell Rescue district paintings
 sprites = {}
 for f in sorted(os.listdir('sprites')):
@@ -43,10 +48,13 @@ for d in sorted(os.listdir('domain')):
             if f.endswith('.jpg'): domains.setdefault(d, {})[f[:-4]] = put('domain/' + d, f[:-4], open('domain/%s/%s' % (d, f), 'rb').read(), 'jpg')
             elif f.endswith('.png'):  # lossless WebP, like the fighter sprites
                 domains.setdefault(d, {})[f[:-4]] = put('domain/' + d, f[:-4], webp(Image.open('domain/%s/%s' % (d, f)).convert('RGBA'), lossless=True, method=6), 'webp')
+# The game's music: Phage Fire (made in /home/claude/metal/render.py). Intro 0-12.8 s plays once, then 12.8-115.2 s loops seamlessly.
+music_src = put('music', 'phage-fire', open('music/phage-fire.mp3', 'rb').read(), 'mp3')
 # Story intro, roll call and title logo (tools/prep_intro.py): intro/*.webp|png and intro/meta.json
 intro = {}
 for f in sorted(os.listdir('intro')):
     if f.endswith('.webp'): intro[f[:-5]] = put('intro', f[:-5], open('intro/' + f, 'rb').read(), 'webp')
+    elif f.endswith('.mp4'): intro[f[:-4]] = put('intro', f[:-4], open('intro/' + f, 'rb').read(), 'mp4')   # Cell Rescue's colony and cell-city scenes (tools/_crvid.js)
     elif f.endswith('.png'):  # roll-call strips: high-quality lossy WebP with exact alpha
         intro[f[:-4]] = put('intro', f[:-4], webp(Image.open('intro/' + f).convert('RGBA'), quality=92, alpha_quality=100, method=6), 'webp')
 # Story mode panels (ChatGPT illustrations, two panels per picture): art/story/<key>.png -> lossy WebP
@@ -56,8 +64,8 @@ if os.path.isdir('art/story'):
         if f.endswith('.png'):
             im = Image.open('art/story/' + f).convert('RGB'); im = im.resize((1400, round(im.height * 1400 / im.width)), Image.LANCZOS)
             story[f[:-4]] = put('story', f[:-4], webp(im, quality=82, method=6), 'webp')
-data_js = 'const SPRITE_DATA = %s;\nconst SPRITE_META = %s;\nconst STAGE_DATA = %s;\nconst MEGA_DATA = %s;\nconst DOMAIN_DATA = %s;\nconst DOMAIN_META = %s;\nconst INTRO_DATA = %s;\nconst INTRO_META = %s;\nconst STORY_DATA = %s;\n' % (json.dumps(sprites), json.dumps(meta), json.dumps(stages), json.dumps(megas), json.dumps(domains), open('domain/meta.json').read(), json.dumps(intro), open('intro/meta.json').read(), json.dumps(story))
-js = "\n".join(open(f).read() for f in ['data.js', 'native.js', 'diagrams.js', 'molecules.js', 'core2d.js', 'pose.js', 'fx.js', 'audio.js', 'music.js', 'fight.js', 'gamepad.js', 'kits.js', 'kits2.js', 'megas2d.js', 'domains2d.js', 'intro2d.js', 'title2d.js', 'story.js', 'story2d.js', 'app.js'])
+data_js = 'const MUSIC_SRC = %s;\n' % json.dumps(music_src) + 'const SPRITE_DATA = %s;\nconst SPRITE_META = %s;\nconst STAGE_DATA = %s;\nconst MEGA_DATA = %s;\nconst DOMAIN_DATA = %s;\nconst DOMAIN_META = %s;\nconst INTRO_DATA = %s;\nconst INTRO_META = %s;\nconst STORY_DATA = %s;\n' % (json.dumps(sprites), json.dumps(meta), json.dumps(stages), json.dumps(megas), json.dumps(domains), open('domain/meta.json').read(), json.dumps(intro), open('intro/meta.json').read(), json.dumps(story))
+js = "\n".join(open(f).read() for f in ['data.js'] + ([] if STUDENT else ['native.js']) + ['diagrams.js', 'molecules.js', 'core2d.js', 'pose.js', 'fx.js', 'audio.js', 'music.js', 'fight.js', 'gamepad.js', 'kits.js', 'kits2.js', 'megas2d.js', 'domains2d.js', 'intro2d.js', 'title2d.js', 'story.js', 'story2d.js', 'app.js'])
 js += '\nAPP.init();\n'
 def esc(s):
     out = []
@@ -70,10 +78,11 @@ def esc(s):
 import re as _re
 BUILD = _re.search(r'organelle-rangers-3-(v\d+)', open('../sw.js').read()).group(1)
 page = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n' + head + '</head><body>\n' + open('body.html').read().replace('%BUILD%', BUILD) + '\n<script>\n' + data_js + '</script>\n<script>\n' + esc(js) + '\n</script>\n</body></html>\n'
+if STUDENT: page = student_edition.page(page)
 open('../test.html' if LOCAL else '../index.html', 'w').write(page)
 # the offline cache list (sw.js) gets the current picture files
 sw = open('../sw.js').read(); import re
-sw = re.sub(r'const ASSETS = \[.*?\];', 'const ASSETS = ' + json.dumps(['./' + a for a in ASSETS]) + ';', sw, flags=re.S)
+sw = re.sub(r'const ASSETS = \[.*?\];', 'const ASSETS = ' + json.dumps(['./' + a for a in ASSETS] + ['./mission/index.html']) + ';', sw, flags=re.S)
 open('../sw.js', 'w').write(sw)
 tot = sum(os.path.getsize('../' + a) for a in ASSETS)
 print('page %.2f MB, %d picture files %.1f MB' % (len(page) / 1e6, len(ASSETS), tot / 1e6))

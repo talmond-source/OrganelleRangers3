@@ -1,3 +1,11 @@
 test.html
 node_modules/
 __pycache__/
+# the iPhone / iPad app lives in the organelle-rangers repo, never here
+.github/
+mobile/
+store/
+src/pad/
+src/native.js
+src/tools/pad_mission.py
+src/tools/_*.js

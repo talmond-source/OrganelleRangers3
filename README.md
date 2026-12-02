@@ -14,11 +14,13 @@ which stays untouched.
 - **Every special move and Megaform from Organelle Rangers**, with the same frame data, damage and science text.
   Megaforms summon the real structure (ATP, ribosome, rough ER, Golgi, mitochondrion, T4 phage…) drawn as pixel art.
 - **Controls:** arrows move / jump / crouch · Z punch · X kick · Z+X special (with ←, →, ↓ for the others) ·
-  hold away from the opponent to block · Space for the Megaform · Esc pauses. Phones and tablets get touch buttons.
+  hold away from the opponent to block · Space for the Megaform · Esc pauses. Xbox / PC controllers work too.
 
 ## Developer guide
 
-Sources are in `src/`. `python3 src/build.py` writes `index.html` (`python3 src/build.py local` writes `test.html` without the install-as-app bits).
+This is the classroom edition: it has no touchscreen controls (the `.student-edition` file switches them off when building; see `src/tools/student_edition.py`, which also explains how to bring in updates from the App Store version).
+
+Sources are in `src/`. `python3 src/build.py` writes `index.html`, and `python3 src/tools/student_edition.py` prepares `mission/index.html` (`python3 src/build.py local` writes `test.html` without the install-as-app bits).
 
 | File | What it does |
 |---|---|

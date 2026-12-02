@@ -58,7 +58,7 @@
             <button class="mbtn" data-set="scan">CRT SCANLINES <small id="sScan"></small></button>
             
             <button class="mbtn" data-set="back">BACK</button>
-          </div></div>
+          </div><p id="sMusic" style="margin:1.2cqw 0 0;font-size:1.1cqw;color:var(--mute);letter-spacing:.04em;word-break:break-word"></p></div>
       </div>
       <!-- character select -->
       <div class="menu" id="sel" hidden>
@@ -95,6 +95,7 @@
         <div class="sp" id="smEnd" hidden><div class="card smcard"><h2>THE CELL IS SAFE!</h2><p>You finished <b>Hijacked</b>. Questions right on the first try:</p><div id="smEndScore"></div><p id="smEndPct"></p>
           <div class="smrow"><button class="mbtn" id="smEndCard">DOWNLOAD REPORT CARD (PDF)</button><button class="mbtn" id="smEndMap">STORY MAP</button></div></div></div>
       </div>
+      <div id="smMission" hidden></div>
       <div id="smNarr" hidden><b id="smNarrN"></b><p id="smNarrT"></p><div id="smNarrMore" hidden>▶ <span class="kb">PRESS ENTER OR TAP TO CONTINUE</span><span class="gpad">PRESS A TO CONTINUE</span></div></div>
       <!-- results -->
       <div class="menu res" id="results" hidden><div class="card"><h2 id="resT"></h2><div class="tower" id="towerRow"></div><p id="resP"></p><div class="mlist" id="resList" style="margin:0 auto"></div></div></div>
@@ -105,7 +106,7 @@
       <div id="scan"></div>
     </div>
   </main>
-  <div id="pad" hidden>
+  <div id="pad" hidden><div id="padArt">
     <div id="dpad"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><b></b></div>
     <div id="padMid"><button class="pill" data-k="Escape">PAUSE</button></div>
     <div id="btns">
@@ -114,7 +115,7 @@
       <button class="ab b" data-k="KeyX">B<small>KICK</small></button>
       <button class="ab a" data-k="KeyZ">A<small>PUNCH</small></button>
     </div>
-  </div>
+  </div></div>
   <div id="movesOv" hidden><div class="movesbox"><div id="movesIn"></div><button id="movesBack">BACK</button></div></div>
 </div>
 <script>

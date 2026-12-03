@@ -108,6 +108,7 @@ function poseFor(me) {
   if (me.id === "phage") return phagePose(me, c, f);
   if (a.look && LOOKS[a.look]) return LOOKS[a.look](me, a, T);
   const sw = !a.look && swordPose(me, a, T); if (sw) return sw;
+  if (me.buff && me.buff.spin > 0) return { frame: 0, faceMul: Math.floor(T * 14) % 2 ? -1 : 1, rot: Math.sin(T * 30) * 0.06 }; // ATP Synthase Drill: spinning like a top
   if (me.buff && me.buff.knot > 0) return { frame: 11, rot: Math.sin(T * 9) * 0.5, pivot: 0.6, scale: 0.6, drop: -0.35 };
   if (PUNCHES.includes(c)) {
     const p = phaseOf(c, f);
@@ -203,9 +204,9 @@ function drawFighter(g, me) {
   if (dash || p.ghosts) { const tr = me._trail || (me._trail = []); tr.unshift([x, y, p.frame, p.rot || 0, p.extra, p.motion, p.flow, p.sword]); tr.length = Math.min(tr.length, 10);
     for (let i = 3; i < tr.length; i += 3) { const [gx, gy, gf, gr, ge, gm, gfl, gsw] = tr[i]; drawFrame(g, me.id, gf, gx, gy, me.face, { rot: gr, pivot: p.pivot, drop: p.drop, alpha: 0.4 * (1 - i / 10), silhouette: col, extra: ge, motion: gm, flow: gfl, sword: gsw }); } }
   else if (me._trail) me._trail.length = 0;
-  drawFrame(g, me.id, p.frame, x + me.face * (p.push || 0), y, me.face, { rot: p.rot, pivot: p.pivot, drop: p.drop, alpha: p.alpha, scale: p.scale, squash: p.squash, extra: p.extra, motion: p.motion, flow: p.flow, sword: p.sword, flash: me.flash });
+  drawFrame(g, me.id, p.frame, x + me.face * (p.push || 0), y, me.face * (p.faceMul || 1), { rot: p.rot, pivot: p.pivot, drop: p.drop, alpha: p.alpha, scale: p.scale, squash: p.squash, extra: p.extra, motion: p.motion, flow: p.flow, sword: p.sword, flash: me.flash });
   // a hijacked Ranger (story mode): a sickly green glow pulsing over the suit
-  if (me.infected) { const t = me.game ? me.game.time : 0; g.save(); g.globalCompositeOperation = "lighter"; drawFrame(g, me.id, p.frame, x + me.face * (p.push || 0), y, me.face, { rot: p.rot, pivot: p.pivot, drop: p.drop, alpha: 0.2 + 0.1 * Math.sin(t * 5), scale: p.scale, squash: p.squash, extra: p.extra, motion: p.motion, flow: p.flow, sword: p.sword, silhouette: "#59ff2e" }); g.restore();
+  if (me.infected) { const t = me.game ? me.game.time : 0; g.save(); g.globalCompositeOperation = "lighter"; drawFrame(g, me.id, p.frame, x + me.face * (p.push || 0), y, me.face * (p.faceMul || 1), { rot: p.rot, pivot: p.pivot, drop: p.drop, alpha: 0.2 + 0.1 * Math.sin(t * 5), scale: p.scale, squash: p.squash, extra: p.extra, motion: p.motion, flow: p.flow, sword: p.sword, silhouette: "#59ff2e" }); g.restore();
     if (me.game && Math.random() < 0.12) me.game.parts.spark(V3(x + (Math.random() - 0.5) * 0.7, y + 0.3 + Math.random() * 1.5, 0.2), "#7dff4a", 0.06, V3((Math.random() - 0.5) * 0.6, 1 + Math.random(), 0), 0.5); }
   // energy held at the fist (or overhead) while a special charges
   if (p.orb && p.orb[3] > 0.02 && p.orb[2] > 0.01) { const [ox, oy, orr, oa] = p.orb, cx = VIEW.sx(x + me.face * (ox + (p.push || 0))), cy = VIEW.sy(y + oy) + (p.drop || 0) * VIEW.S, r = orr * VIEW.S, t = me.game ? me.game.time : 0;

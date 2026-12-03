@@ -44,6 +44,7 @@ function mkSelf(name, o) {
       if (look === "slam") { P.dust(V3(me.x, 0, 0), 14); P.ring(V3(me.x, 0.08, 0.2), col, 0.5, 16, 0.35); me.game.view.shake = Math.max(me.game.view.shake, 0.18); me.game.sfx("boom"); }
       o.fn(me, me.opp, me.game);
       if (look === "warp") for (let i = 0; i < 8; i++) P.streak(V3(me.x + (Math.random() - 0.5) * 0.8, 0.3 + Math.random() * 1.5, 0.2), col, 0.6, 0.06, V3(0, -7, 0), 0.25); }
+    if (o.each) o.each(me, f);
     return f >= end; },
     anim: (me, f) => look ? AN("cast", f, { fade: 0.08, look, at: S, end }) : AN(o.clip, Math.min(40, f * 1.4), { fade: 0.08 }) }, o.extra || {});
 }
@@ -131,7 +132,7 @@ KITS.cytoplasm = kit({ moves: {
     g.save(); g.lineCap = "round"; g.strokeStyle = "#2f5f80"; g.lineWidth = 9; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = "#8fd0f4"; g.lineWidth = 5; g.stroke(); g.setLineDash([4, 4]); g.strokeStyle = "#e6f7ff"; g.lineWidth = 1.5; g.stroke(); g.restore(); } });
 /* ---------------- PINK · CELL MEMBRANE ---------------- */
 KITS.membrane = kit({ moves: {
-  "": mkSelf("Selective Guard", { at: 4, end: 26, clip: "block", fn: (me) => { me.buff.parry = 50; me.parryName = "SELECTIVELY BLOCKED"; }, extra: { noCopy: false } }),
+  "": mkSelf("Selective Guard", { at: 4, end: 26, clip: "block", fn: (me) => { me.buff.parry = 50; me.parryName = "SELECTIVELY BLOCKED"; }, extra: { noCopy: false } }), // stops every hit that is not a projectile (fight.js resolve)
   fwd: mkStrike("Endocytosis", { clip: "hook", at: 10, act: 7, lunge: 6, mv: { dmg: 14, level: "unblockable", reach: [0.1, 1.0], knock: [3, 7], sfx: "heavy", onHit(att, def) { HUD.pop(def, "ENGULFED", att.info.hex); att.game.parts.boom(V3(def.x, 1, 0), att.info.hex, 0.8); } } }),
   down: Object.assign(mkShot("Na⁺/K⁺ Pump", { clip: "magic2", look: "rapid", at: 11, n: 3, spread: 0, speed: 11, cool: ["pump", 180], make: () => orb("#ffd84a", 0.11, 0.7), mv: { dmg: 4, hs: 14, push: 1.4 } }), { cd: "pump", cdText: "Pump resetting: taking in 2 K⁺…" }),
 },
@@ -140,7 +141,7 @@ KITS.membrane = kit({ moves: {
 KITS.mito = kit({ moves: {
   "": mkStrike("Krebs Cycle", { clip: "sweep", at: 9, act: 16, lunge: 3.5, trail: "#e47a24", mv: { dmg: 9, reach: [0, 1.25], onHit(att) { att.meter = Math.min(100, att.meter + 14); HUD.toast(att.slot, "+ENERGY"); } } }),
   fwd: mkShot("Electron Transport Chain", { clip: "magic2", look: "charge", at: 22, end: 44, speed: 13, make: () => orb("#7fe8ff", 0.2, 1), mv: { dmg: 12, hs: 22 }, pre: (me) => { me._etc = 20; } }),
-  down: mkStrike("ATP Synthase Drill", { clip: "cross", at: 10, act: 14, lunge: 10, trail: "#ffd36b", mv: { dmg: 13, reach: [0.1, 1.15], knock: [6, 5], big: 1.6 } }),
+  down: mkStrike("ATP Synthase Drill", { clip: "cross", at: 10, act: 14, lunge: 10, trail: "#ffd36b", mv: { dmg: 13, reach: [0.1, 1.15], big: 1.6, onHit(att, def) { if (def.stunImmune <= 0) { def.set("stun"); def.stun = 120; def.stunImmune = 230; def.vx = att.face * 1.5; def.buff.spin = 120; HUD.pop(def, "SPUN LIKE A ROTOR!", "#ffd36b"); } } } }), // 2 s spinning like a top
 },
   tick(me) { if (me._etc > 0) { me._etc--; const o = me.opp; me.game.parts.bolt(V3(o.x, 1.2, 0.2), handWorld(me, "R")); } } });
 /* ---------------- PURPLE · NUCLEUS ---------------- */
@@ -151,8 +152,10 @@ KITS.nucleus = kit({ moves: {
 } });
 /* ---------------- TEAL · SMOOTH ER ---------------- */
 KITS.smoother = kit({ moves: {
-  "": mkSelf("Detox", { at: 4, end: 26, clip: "block", fn: (me) => { me.buff.parry = 55; me.parryName = "DETOXIFIED"; me.buff.tag = 0; me.buff.knot = 0; if (me.state === "stun") me.set("idle"); me.game.parts.boom(V3(me.x, 1, 0), "#44e0b0", 0.5); } }),
-  fwd: mkStrike("Calcium Burst", { clip: "magic2", look: "beam", at: 10, act: 9, mv: { dmg: 7, reach: [0.2, 2.0], sfx: "zap", onHit: stunHit(65, "MUSCLES LOCKED"), }, each: (me, f) => { if (f >= 10 && f < 19) me.game.parts.spark(V3(me.x + me.face * (0.6 + Math.random() * 1.3), 0.7 + Math.random(), 0.2), "#ffffff", 0.3); } }),
+  "": mkSelf("Detox", { at: 14, end: 34, clip: "block", fn: (me, opp, g) => { if (me.cool.detox > 0) { HUD.toast(me.slot, "DETOX RECHARGING"); return; } me.cool.detox = 480; me.hp = Math.min(BAR_HP, me.hp + 10); me.buff.tag = 0; me.buff.knot = 0; me.buff.spin = 0; g.parts.boom(V3(me.x, 1, 0), "#44e0b0", 0.6); HUD.pop(me, "+10 DETOXIFIED", "#44e0b0"); g.sfx("ding"); },
+    each: (me, f) => { if (f < 30 && f % 2 === 0) me.game.parts.spark(V3(me.x + (Math.random() - 0.5) * 1.1, 0.2 + Math.random() * 1.9, 0.25), "#44e0b0", 0.3, V3(0, 2.5, 0), 0.5); } }), // heals 10, clears stun/tags, then recharges for 8 s
+  fwd: mkStrike("Calcium Burst", { clip: "magic2", look: "beam", at: 10, act: 9, mv: { dmg: 7, reach: [-4, 4], ys: [0, 3.4], sfx: "zap", onHit: stunHit(65, "MUSCLES LOCKED"), }, // a sphere of calcium sparks reaching 4 m to both sides
+    each: (me, f) => { if (f >= 10 && f < 19) { const r = 0.6 + (f - 10) / 8 * 3.4; for (let k = 0; k < 14; k++) { const a = Math.random() * TAU; me.game.parts.spark(V3(me.x + Math.cos(a) * r, 1.1 + Math.sin(a) * r * 0.55, 0.2), k % 3 ? "#ffffff" : "#9fe6ff", 0.12); } if (f === 10 || f === 14) me.game.parts.ring(V3(me.x, 1.1, 0.2), "#dff6ff", 0.4, 22, 0.35); } } }),
   down: mkSelf("Lipid Slick", { look: "slam", at: 10, end: 28, fn: (me, opp, g) => { g.zone({ x: clamp(me.x + me.face * 2.4, -HALF, HALF), w: 1.3, life: 420, color: "#e8d27a", op: 0.55, tick: (gm, z) => { if (!z.used && opp.grounded && Math.abs(opp.x - z.x) < 1.1 && Math.abs(opp.vx) > 0.5 && !["down", "trip", "getup"].includes(opp.state)) { z.used = 1; z.life = Math.min(z.life, 30); gm.resolve(me, opp, { dmg: 6, level: "unblockable", trip: true, sfx: "whoosh", special: true }, V3(opp.x, 0.2, 0.3)); HUD.pop(opp, "SLIPPED", "#e8d27a"); } } }); } }),
 } });
 /* ---------------- MAROON · LYSOSOME ---------------- */
@@ -185,7 +188,7 @@ KITS.rna = kit({ special(dir, me) {
 KITS.mitosis = kit({ moves: {
   "": mkSelf("Prophase", { at: 8, end: 24, clip: "block", fn: (me) => { me.buff.shield = 360; HUD.toast(me.slot, "CHROMOSOMES CONDENSED: ARMOR UP"); me.game.parts.boom(V3(me.x, 1, 0), "#d21a9a", 0.5); } }),
   fwd: mkStrike("Metaphase", { clip: "magic2", look: "beam", at: 11, act: 8, mv: { dmg: 7, reach: [0.2, 3.2], sfx: "zap", onHit(att, def) { def.x = clamp((att.game.camX || 0), -HALF + 1, HALF - 1); if (Math.abs(def.x - att.x) < 1) def.x = att.x + att.face * 1.2; stunHit(55, "PINNED AT THE EQUATOR")(att, def); att.game.parts.boom(V3(def.x, 1, 0), "#16c94a", 0.6); } } }),
-  down: mkStrike("Anaphase", { clip: "magic2", look: "palm", at: 10, act: 8, mv: { dmg: 9, reach: [0, 2.2], onHit(att, def) { const s = att.face; att.x = clamp(att.x - s * 3.2, -HALF, HALF); def.vx = s * 16; def.vy = 5; HUD.pop(def, "PULLED APART", att.info.hex); }, knock: [14, 5] } }),
+  down: mkStrike("Anaphase", { clip: "magic2", look: "palm", at: 10, act: 8, mv: { dmg: 9, reach: [0, 2.2], onHit(att, def) { const s = att.face; def.vx = s * 22; def.vy = 6; HUD.pop(def, "PULLED APART", att.info.hex); }, knock: [22, 6] } }), // only the opponent flies, to the far side
   back: splitMove("Telophase / Cytokinesis", "#d21a9a", "#16c94a"),
 },
   draw: drawSplit });

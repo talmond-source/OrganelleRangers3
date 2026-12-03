@@ -29,11 +29,12 @@ KITS.atp = {
     },
     reach: [0.1, 1.15], ys: [0.85, 1.85],
     anim(me, f) { return AN("cross", strikeF(f, 11, 15, 14, 4, 16, 36), { fade: 0.06 }); } },
-  overdrive: { special: true, name: "Overdrive", dmg: 7, level: "mid", hs: 20, bs: 12, push: 1.2, reach: [0.2, 1.75], ys: [0.5, 1.95], sfx: "zap",
+  overdrive: { special: true, name: "Overdrive", dmg: 7, level: "mid", hs: 20, bs: 12, push: 1.2, reach: [0.2, 6.5], ys: [0.7, 1.7], sfx: "zap", // a lightning beam most of the way across the screen
     onHit(att, def) { if (def.stunImmune <= 0) { def.set("stun"); def.stun = 60; def.stunImmune = 170; def.vx = 0; HUD.toast(def.slot, "PARALYZED"); } },
     update(me, f) {
       if (f === 1) { callout(me, "Overdrive"); me.game.sfx("charge"); }
-      if (f >= 9 && f < 18) { const h = handWorld(me, "R"); for (let k = 0; k < 2; k++) me.game.parts.bolt(h, V3(me.x + me.face * (0.8 + Math.random() * 0.9), 0.7 + Math.random() * 1.1, 0.2)); if (f % 3 === 0) me.game.sfx("zap"); if (!me.hitDone) me.game.tryHit(me, this); }
+      if (f >= 9 && f < 18) { const h = handWorld(me, "R"), o = me.game.f[1 - me.slot], len = Math.min(6.5, o && Math.sign(o.x - me.x) === me.face ? Math.abs(o.x - me.x) + 0.3 : 6.5); let prev = h; for (let d = 1.3; d <= len + 0.01; d += 0.9) { const nx = V3(me.x + me.face * Math.min(d, len), 1.2 + (Math.random() - 0.5) * 0.45, 0.2); me.game.parts.bolt(prev, nx); prev = nx; } // a chain of lightning out to the end of the beam
+        if (f % 2 === 0) me.game.parts.spark(V3(me.x + me.face * (1 + Math.random() * (len - 1)), 1.2, 0.25), "#e7ffb0", 0.14); if (f % 3 === 0) me.game.sfx("zap"); if (!me.hitDone) me.game.tryHit(me, this); }
       return f >= 38;
     },
     anim(me, f) { return AN("magic2", strikeF(f, 9, 11, 18, 14, 32, 60), { fade: 0.06, look: "beam" }); } },

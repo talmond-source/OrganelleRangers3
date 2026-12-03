@@ -224,7 +224,7 @@ class Game {
   }
   resolve(att, def, mv, at, proj) {
     const dir = proj ? Math.sign(proj.vx) || att.face : att.face;
-    if (proj && def.buff.parry > 0 && !proj.mv.small) { this.parts.block(at); this.sfx("block"); HUD.toast(def.slot, def.parryName || "BLOCKED"); def.meter = Math.min(100, def.meter + 8); return "block"; }
+    if (!proj && def.buff.parry > 0) { /* Selective Guard: stops every hit that is not a projectile */ this.parts.block(at); this.sfx("block"); HUD.toast(def.slot, def.parryName || "BLOCKED"); def.meter = Math.min(100, def.meter + 8); return "block"; }
     if (def.buff.shield > 0 && mv.level !== "unblockable" && this.phase === "fight") { def.buff.shield = 0; this.parts.block(at); this.sfx("break"); this.hitstop = 5; HUD.toast(def.slot, "BARRIER ABSORBED IT"); return "block"; }
     if (this.blocks(def, mv.level)) {
       const chip = mv.special ? Math.ceil(mv.dmg * 0.15) : 0; this.damage(def, chip, att, true);

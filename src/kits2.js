@@ -180,9 +180,7 @@ KITS.rna = kit({ special(dir, me) {
   moves: {
   fwd: mkSelf("mRNA Malice", { at: 10, end: 26, fn: (me) => { me.buff.sword = 420; HUD.toast(me.slot, "mRNA SWORD: 7 s"); } }),
   down: mkSelf("Uracil Swap", { look: "warp", at: 9, end: 24, fn: (me, opp, g) => { if (!opp.grounded) return; const a = me.x, b = opp.x; g.parts.boom(V3(a, 1, 0), "#7139c8", 0.5); g.parts.boom(V3(b, 1, 0), "#7139c8", 0.5); me.x = b; opp.x = a; me.face = opp.x >= me.x ? 1 : -1; opp.face = -me.face; HUD.pop(opp, "U ⇄ T", "#b48cff"); g.sfx("whoosh"); } }),
-},
-  draw(me, g) { if (!(me.buff.sword > 0) || ["ko", "down", "air", "trip"].includes(me.state)) return; // the mRNA sword: a strand of colored bases
-    const h = handWorld(me), a = me.state === "attack" ? 0.2 : 0.9; for (let i = 0; i < 9; i++) { const t = (i + 1) * 0.11, x = VIEW.sx(h.x + me.face * t * Math.cos(a)), y = VIEW.sy(h.y + t * Math.sin(a)); g.fillStyle = ["#ff5a5a", "#ffd84a", "#5ad1ff", "#7dff7a"][i % 4]; g.shadowColor = "#b48cff"; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, 0.05 * VIEW.S, 0, TAU); g.fill(); } g.shadowBlur = 0; } });
+} }); // the mRNA sword is drawn from its own sheet (pose.js swordPose, art/rna-sword.png)
 /* ---------------- CHROME · MITOSIS ---------------- */
 KITS.mitosis = kit({ moves: {
   "": mkSelf("Prophase", { at: 8, end: 24, clip: "block", fn: (me) => { me.buff.shield = 360; HUD.toast(me.slot, "CHROMOSOMES CONDENSED: ARMOR UP"); me.game.parts.boom(V3(me.x, 1, 0), "#d21a9a", 0.5); } }),
@@ -203,9 +201,8 @@ KITS.crispr = kit({ moves: {
       if (f === 1) { callout(me, "PAM Check"); g.sfx("charge"); }
       if (f === 24) { const pam = Math.random() < 0.5, who = pam ? def : me, n = Math.floor(total(who) / 2); g.damage(who, n, pam ? me : def, true); who.flash = 0.12; g.view.shake = 0.4; g.parts.hit(V3(who.x, 1.2, 0.3), pam ? "#13c9c6" : "#ff4a4a", 2); g.sfx("heavy"); HUD.pop(who, pam ? "PAM FOUND: NGG ✓" : "NO PAM: BACKFIRE", pam ? "#13c9c6" : "#ff4a4a"); }
       return f >= 46; }, anim: (me, f) => AN("cast", f, { fade: 0.08, look: "aim", at: 24, end: 46 }) },
-  back: mkSelf("Repair Choice", { at: 14, end: 34, fn: (me, opp, g) => { const fast = Math.abs(opp.x - me.x) < 3.2; const n = fast ? 6 : 14; me.hp = Math.min(BAR_HP, me.hp + n); HUD.pop(me, fast ? "NHEJ: +6 (quick, sloppy)" : "HDR: +14 (precise)", "#13c9c6"); g.parts.boom(V3(me.x, 1, 0), "#13c9c6", 0.5); g.sfx("ding"); }, extra: { cd: "repair" } }),
-},
-  tick(me) { const r = KITS.crispr.moves.back; if (me.state === "attack" && me.move === r && me.st === 14) me.cool.repair = 480; } });
+  back: mkSelf("Cas9 Slasher", { at: 10, end: 26, fn: (me) => { me.buff.sword = 420; HUD.toast(me.slot, "CAS9 SLASHER: 7 s"); me.game.parts.boom(V3(me.x, 1, 0), "#13c9c6", 0.5); } }), // like mRNA Malice: weapon poses from art/crispr-sword.png
+} });
 KITS.dna.draw = drawSplit;
 
 /* ---------------- RUST · PHAGE (final boss, not selectable) ---------------- */

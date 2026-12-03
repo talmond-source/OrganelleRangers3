@@ -16,6 +16,27 @@ const hasE = (me) => !!SPR.extra[me.id], hasM = (me) => !!SPR.motion[me.id], has
 const E = (me, k, o) => (SPR.extra[me.id] ? Object.assign({ frame: XE[k], extra: true }, o || {}) : null);
 const M = (me, k, o) => (SPR.motion[me.id] ? Object.assign({ frame: XM[k], motion: true }, o || {}) : null);
 const AN = (clip, f = 0, o = {}) => Object.assign({ clip, f }, o);
+// "sword": the weapon poses while RNA's mRNA Malice or CRISPR's Cas9 Slasher is out (buff.sword, 7 s)
+const XS = { guard: 0, breathe: 1, walk1: 2, walk2: 3, rise: 4, fall: 5, crouch: 6, block: 7, slashWind: 8, slash: 9, overWind: 10, chop: 11, rising: 12, sweep: 13, thrust: 14, air: 15 };
+const S = (k, o) => Object.assign({ frame: XS[k], sword: true }, o || {});
+function swordPose(me, a, T) {
+  if (!(me.buff && me.buff.sword > 0) || !SPR.sword[me.id]) return null;
+  const c = a.clip, f = a.f;
+  if (c === "idle") return S(Math.floor(T * 2.2 + me.slot * 1.3) % 2 ? "breathe" : "guard");
+  if (c === "walkF" || c === "walkB") return S(Math.floor(Math.abs(f) / 8) % 2 ? "walk2" : "walk1");
+  if (c === "jump") return S(f < 33 ? "rise" : "fall");
+  if (c === "crouch") return a.upper ? S("crouch", { shield: 1, low: true }) : S("crouch");
+  if (c === "block" || c === "blockHit") return S("block", { shield: c === "blockHit" ? 2 : 1, push: c === "blockHit" ? -0.06 : 0 });
+  if (c === "punchCombo") return S(["slash", "chop", "thrust", "rising"][Math.floor(f / 7) % 4]);
+  if (PUNCHES.includes(c) || KICKS.includes(c)) { const p = phaseOf(c, f);
+    if (c === "upper") return S(p.wind ? "crouch" : "rising");
+    if (c === "sweep") return S(p.wind ? "crouch" : "sweep");
+    if (c === "jkick") return S(p.wind && p.u < 0.5 ? "rise" : "air");
+    if (c === "hook" || c === "throw" || c === "kick2") return S(p.wind ? "overWind" : "chop");
+    if (c === "kick") return S(p.wind ? "slashWind" : "thrust");
+    return S(p.wind ? "slashWind" : "slash"); }
+  return null; // getting hit, knocked down, specials: his normal poses
+}
 // [wind-up start, peak, end] of each move clip, in the move clock the engine sends
 const CLIP_PEAK = { jab: [4, 12, 26], cross: [4, 16, 36], punch1: [4, 12, 28], hook: [0, 10, 30], upper: [0, 9, 34], kick: [5, 19, 44], kick2: [8, 19, 35], sweep: [4, 22, 50], jkick: [8, 17, 17], magic1: [8, 28, 50], magic2: [14, 32, 60], throw: [8, 21, 45], fireball: [12, 29, 51] };
 const PUNCHES = ["jab", "cross", "punch1", "hook", "upper", "throw"], KICKS = ["kick", "kick2", "sweep", "jkick"], BLASTS = ["magic1", "magic2", "fireball"];
@@ -79,13 +100,14 @@ function phaseOf(clip, f) { const [a, pk, e] = CLIP_PEAK[clip] || [0, 10, 30]; i
 // where the lead fist is in each sprite frame (metres from the feet, measured from the art)
 const HAND = { 6: [0.8, 1.36], 9: [0.78, 1.25], 5: [0.6, 1.33], 8: [0.25, 1.25], 11: [0.35, 0.9] };
 const HAND_E = { 10: [0.8, 1.32], 13: [0.85, 1.4], 11: [0.4, 1.2] }, HAND_M = { 10: [0.7, 1.38], 12: [0.35, 2.05], 13: [0.85, 1.5] }, HAND_F = { 2: [0.45, 1.45], 5: [0.7, 1.5] };
-function handWorld(me) { const p = me.anim && me.id !== "phage" ? poseFor(me) : { frame: 0 }, tbl = p.flow ? HAND_F : p.extra ? HAND_E : p.motion ? HAND_M : HAND, h = tbl[p.frame] || [0.5, 1.3]; return V3(me.x + me.face * h[0], me.y + h[1], 0.2); }
+function handWorld(me) { const p = me.anim && me.id !== "phage" ? poseFor(me) : { frame: 0 }, tbl = p.sword ? [] : p.flow ? HAND_F : p.extra ? HAND_E : p.motion ? HAND_M : HAND, h = tbl[p.frame] || [0.5, 1.3]; return V3(me.x + me.face * h[0], me.y + h[1], 0.2); }
 
 /* returns { frame, rot, pivot, drop, extra, scale, aura } for the fighter's current animation */
 function poseFor(me) {
   const a = me.anim || AN("idle"), c = a.clip, f = a.f, T = me.game ? me.game.time : 0;
   if (me.id === "phage") return phagePose(me, c, f);
   if (a.look && LOOKS[a.look]) return LOOKS[a.look](me, a, T);
+  const sw = !a.look && swordPose(me, a, T); if (sw) return sw;
   if (me.buff && me.buff.knot > 0) return { frame: 11, rot: Math.sin(T * 9) * 0.5, pivot: 0.6, scale: 0.6, drop: -0.35 };
   if (PUNCHES.includes(c)) {
     const p = phaseOf(c, f);
@@ -178,12 +200,12 @@ function drawFighter(g, me) {
     g.fillStyle = rgba("#ffffff", 0.8 * p.column); for (let i = 0; i < 6; i++) { const k = (t * 1.6 + i / 6) % 1, sx = cx + Math.sin(i * 2.3 + t * 3) * w * 0.7, sy = bot - k * (bot - top); g.globalAlpha = 1 - k; g.fillRect(sx - 1.5, sy - 5, 3, 10); } g.restore(); }
   // after-images: dashing specials, and the spin of a warp
   const dash = me.state === "attack" && Math.abs(me.vx) > 6;
-  if (dash || p.ghosts) { const tr = me._trail || (me._trail = []); tr.unshift([x, y, p.frame, p.rot || 0, p.extra, p.motion, p.flow]); tr.length = Math.min(tr.length, 10);
-    for (let i = 3; i < tr.length; i += 3) { const [gx, gy, gf, gr, ge, gm, gfl] = tr[i]; drawFrame(g, me.id, gf, gx, gy, me.face, { rot: gr, pivot: p.pivot, drop: p.drop, alpha: 0.4 * (1 - i / 10), silhouette: col, extra: ge, motion: gm, flow: gfl }); } }
+  if (dash || p.ghosts) { const tr = me._trail || (me._trail = []); tr.unshift([x, y, p.frame, p.rot || 0, p.extra, p.motion, p.flow, p.sword]); tr.length = Math.min(tr.length, 10);
+    for (let i = 3; i < tr.length; i += 3) { const [gx, gy, gf, gr, ge, gm, gfl, gsw] = tr[i]; drawFrame(g, me.id, gf, gx, gy, me.face, { rot: gr, pivot: p.pivot, drop: p.drop, alpha: 0.4 * (1 - i / 10), silhouette: col, extra: ge, motion: gm, flow: gfl, sword: gsw }); } }
   else if (me._trail) me._trail.length = 0;
-  drawFrame(g, me.id, p.frame, x + me.face * (p.push || 0), y, me.face, { rot: p.rot, pivot: p.pivot, drop: p.drop, alpha: p.alpha, scale: p.scale, squash: p.squash, extra: p.extra, motion: p.motion, flow: p.flow, flash: me.flash });
+  drawFrame(g, me.id, p.frame, x + me.face * (p.push || 0), y, me.face, { rot: p.rot, pivot: p.pivot, drop: p.drop, alpha: p.alpha, scale: p.scale, squash: p.squash, extra: p.extra, motion: p.motion, flow: p.flow, sword: p.sword, flash: me.flash });
   // a hijacked Ranger (story mode): a sickly green glow pulsing over the suit
-  if (me.infected) { const t = me.game ? me.game.time : 0; g.save(); g.globalCompositeOperation = "lighter"; drawFrame(g, me.id, p.frame, x + me.face * (p.push || 0), y, me.face, { rot: p.rot, pivot: p.pivot, drop: p.drop, alpha: 0.2 + 0.1 * Math.sin(t * 5), scale: p.scale, squash: p.squash, extra: p.extra, motion: p.motion, flow: p.flow, silhouette: "#59ff2e" }); g.restore();
+  if (me.infected) { const t = me.game ? me.game.time : 0; g.save(); g.globalCompositeOperation = "lighter"; drawFrame(g, me.id, p.frame, x + me.face * (p.push || 0), y, me.face, { rot: p.rot, pivot: p.pivot, drop: p.drop, alpha: 0.2 + 0.1 * Math.sin(t * 5), scale: p.scale, squash: p.squash, extra: p.extra, motion: p.motion, flow: p.flow, sword: p.sword, silhouette: "#59ff2e" }); g.restore();
     if (me.game && Math.random() < 0.12) me.game.parts.spark(V3(x + (Math.random() - 0.5) * 0.7, y + 0.3 + Math.random() * 1.5, 0.2), "#7dff4a", 0.06, V3((Math.random() - 0.5) * 0.6, 1 + Math.random(), 0), 0.5); }
   // energy held at the fist (or overhead) while a special charges
   if (p.orb && p.orb[3] > 0.02 && p.orb[2] > 0.01) { const [ox, oy, orr, oa] = p.orb, cx = VIEW.sx(x + me.face * (ox + (p.push || 0))), cy = VIEW.sy(y + oy) + (p.drop || 0) * VIEW.S, r = orr * VIEW.S, t = me.game ? me.game.time : 0;

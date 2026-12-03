@@ -60,7 +60,7 @@ const VIEW = {
 };
 
 /* ---------------- sprites: Cell Rescue art, rebuilt at fighting-game scale ---------------- */
-const SPR = { img: {}, port: {}, ready: false, extra: {}, motion: {}, flow: {} };
+const SPR = { img: {}, port: {}, ready: false, extra: {}, motion: {}, flow: {}, sword: {} };
 const FIGHTER_H = 1.85; // metres, idle height
 // pictures are separate files now: try again a couple of times if a download hiccups
 function loadImage(src, tries = 3) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => (tries > 1 ? setTimeout(() => loadImage(src, tries - 1).then(res, rej), 700) : rej(new Error("could not load " + src))); i.src = src; }); }
@@ -72,14 +72,15 @@ async function loadSprites(progress) {
     if (SPRITE_DATA[id + "-extra"]) SPR.extra[id] = await loadImage(SPRITE_DATA[id + "-extra"]);
     if (SPRITE_DATA[id + "-motion"]) SPR.motion[id] = await loadImage(SPRITE_DATA[id + "-motion"]);
     if (SPRITE_DATA[id + "-flow"]) SPR.flow[id] = await loadImage(SPRITE_DATA[id + "-flow"]);
+    if (SPRITE_DATA[id + "-sword"]) SPR.sword[id] = await loadImage(SPRITE_DATA[id + "-sword"]); // weapon poses (mRNA Malice, Cas9 Slasher)
     progress && progress(++n, ids.length);
   }
   SPR.ready = true;
 }
 /* draw one atlas frame with its feet at world (x, y). opts: rot (radians, + = lean forward), pivot height (m), alpha, scale, flip, tint */
 function drawFrame(g, id, frame, x, y, face, o = {}) {
-  const boss = id === "phage", which = o.flow ? "flow" : o.motion ? "motion" : o.extra ? "extra" : "img", sheet = SPR[which][id]; if (!sheet) return;
-  const cw = boss ? SPRITE_META.phageCell[0] : SPRITE_META.cell[0], ch = boss ? SPRITE_META.phageCell[1] : SPRITE_META.cell[1], base = boss ? SPRITE_META.phageBase : SPRITE_META.base;
+  const boss = id === "phage", which = o.sword ? "sword" : o.flow ? "flow" : o.motion ? "motion" : o.extra ? "extra" : "img", sheet = SPR[which][id]; if (!sheet) return;
+  const big = which === "sword", cw = boss ? SPRITE_META.phageCell[0] : big ? SPRITE_META.swordCell[0] : SPRITE_META.cell[0], ch = boss ? SPRITE_META.phageCell[1] : big ? SPRITE_META.swordCell[1] : SPRITE_META.cell[1], base = boss ? SPRITE_META.phageBase : big ? SPRITE_META.swordBase : SPRITE_META.base;
   const cols = 4, sx = (frame % cols) * cw, sy = Math.floor(frame / cols) * ch;
   const px = VIEW.S * FIGHTER_H / SPRITE_META.target * (o.scale || 1);
   const dir = boss ? -face : face; // the Phage sheet faces left
@@ -96,7 +97,7 @@ function drawFrame(g, id, frame, x, y, face, o = {}) {
 const _sil = {};
 function silhouette(id, frame, color, boss, which = "img") {
   const k = id + ":" + which + ":" + frame + ":" + color; if (_sil[k]) return _sil[k];
-  const cw = boss ? SPRITE_META.phageCell[0] : SPRITE_META.cell[0], ch = boss ? SPRITE_META.phageCell[1] : SPRITE_META.cell[1];
+  const big = which === "sword", cw = boss ? SPRITE_META.phageCell[0] : big ? SPRITE_META.swordCell[0] : SPRITE_META.cell[0], ch = boss ? SPRITE_META.phageCell[1] : big ? SPRITE_META.swordCell[1] : SPRITE_META.cell[1];
   const c = document.createElement("canvas"); c.width = cw; c.height = ch; const g = c.getContext("2d");
   g.drawImage(SPR[which][id], (frame % 4) * cw, Math.floor(frame / 4) * ch, cw, ch, 0, 0, cw, ch); g.globalCompositeOperation = "source-atop"; g.fillStyle = color; g.fillRect(0, 0, cw, ch);
   return (_sil[k] = c);

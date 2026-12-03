@@ -86,3 +86,10 @@ sw = re.sub(r'const ASSETS = \[.*?\];', 'const ASSETS = ' + json.dumps(['./' + a
 open('../sw.js', 'w').write(sw)
 tot = sum(os.path.getsize('../' + a) for a in ASSETS)
 print('page %.2f MB, %d picture files %.1f MB' % (len(page) / 1e6, len(ASSETS), tot / 1e6))
+# the page loads every picture file listed above: one that git doesn't track never reaches GitHub, and the
+# game then hangs on "Suiting up" (it happened with the Helix Drill sprites), so shout about any
+import subprocess
+try:
+    loose = subprocess.run(['git', 'ls-files', '--others', '--exclude-standard', '--', *['../' + a for a in ASSETS]], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__))).stdout.split()
+    if loose: print('!! NOT IN GIT (git add these before pushing, or the game will hang while loading):', *loose, sep='\n   ')
+except OSError: pass

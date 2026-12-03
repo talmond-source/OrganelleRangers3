@@ -93,6 +93,14 @@ const LOOKS = {
   aim(me, a, T) { const p = lookPhase(a);
     if (p.wind) return { frame: p.u < 0.5 ? 4 : 5, reticle: p.u };
     return p.u < 0.75 ? { frame: 6, reticle: 1, push: Math.sin(T * 50) * 0.006 } : { frame: 7 }; },
+  // DNA's Helix Drill (approved drill sheet, tools/prep_drill.py): crouch with the drill low, spring up, then
+  // hang at the top with the drill overhead, alternating two helix phases so it spins; null without the sheet
+  drill(me, a, T) { if (!SPR.sword[me.id]) return null; const p = lookPhase(a);
+    if (p.wind) return { frame: 0, sword: true, push: -0.05 * p.u };
+    // the uppercut clip holds near its peak (clip frame 9-10.5) for the whole hit window, so the rise keys off that
+    const lift = -0.45 * clamp((a.f - 9) / 1.2) * (p.u < 0.4 ? 1 : 1 - (p.u - 0.4) / 0.6);
+    if (a.f < 9.6) return { frame: 1, sword: true, drop: lift };
+    return { frame: Math.floor(T * 16) % 2 ? 3 : 2, sword: true, drop: lift, ghosts: p.u < 0.3 }; },
   // cell division: a braced knee-up stance while the copy separates
   split(me, a, T) { return Object.assign(E(me, "power") || { frame: 8 }, { aura: 0.7, drop: -0.04 * Math.sin(T * 9) }); },
 };
@@ -106,7 +114,7 @@ function handWorld(me) { const p = me.anim && me.id !== "phage" ? poseFor(me) : 
 function poseFor(me) {
   const a = me.anim || AN("idle"), c = a.clip, f = a.f, T = me.game ? me.game.time : 0;
   if (me.id === "phage") return phagePose(me, c, f);
-  if (a.look && LOOKS[a.look]) return LOOKS[a.look](me, a, T);
+  const lk = a.look && LOOKS[a.look] && LOOKS[a.look](me, a, T); if (lk) return lk;
   const sw = !a.look && swordPose(me, a, T); if (sw) return sw;
   if (me.buff && me.buff.spin > 0) return { frame: 0, faceMul: Math.floor(T * 14) % 2 ? -1 : 1, rot: Math.sin(T * 30) * 0.06 }; // ATP Synthase Drill: spinning like a top
   if (me.buff && me.buff.knot > 0) return { frame: 11, rot: Math.sin(T * 9) * 0.5, pivot: 0.6, scale: 0.6, drop: -0.35 };

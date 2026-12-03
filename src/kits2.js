@@ -174,7 +174,7 @@ KITS.dna = kit({ moves: {
       if (me._lock && [16, 26, 36, 46].includes(f)) { const i = (f - 16) / 10; g.resolve(me, def, { dmg: i === 3 ? 6 : 3, level: "unblockable", hs: 30, push: 0, sfx: "jab", special: true, knock: i === 3 ? [4, 7] : null }, V3(def.x, 1.0 + i * 0.2, 0.3)); HUD.pop(def, PAIRS[i], i % 2 ? "#3969b2" : "#c59a39"); if (i < 3) { def.set("stun"); def.stun = 30; } }
       return f >= (me._lock ? 56 : 30); },
     anim: (me, f) => me._lock && f > 8 ? AN("punchCombo", 5 + f * 0.9, { fade: 0.06 }) : AN("cast", f, { fade: 0.08, look: "warp", at: 8, end: 16 }) },
-  down: mkStrike("Helix Drill", { clip: "upper", at: 8, act: 10, lunge: 4, trail: "#3969b2", mv: { dmg: 12, reach: [0, 1.15], ys: [0.4, 2.6], launch: [2.5, 11.5], big: 1.5 } }),
+  down: mkStrike("Helix Drill", { clip: "upper", look: "drill", at: 8, act: 10, lunge: 4, trail: "#3969b2", mv: { dmg: 12, reach: [0, 1.15], ys: [0.4, 2.6], launch: [2.5, 11.5], big: 1.5 } }),
 } });
 /* ---------------- SHADOW · RNA ---------------- */
 KITS.rna = kit({ special(dir, me) {

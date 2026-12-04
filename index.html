@@ -506,7 +506,7 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
       </div>
       <!-- pause -->
       <div class="menu res" id="pause" hidden><div class="card"><h2>PAUSED</h2><div class="mlist" id="pauseList" style="margin:0 auto"><button class="mbtn" data-p="resume">RESUME</button><button class="mbtn" data-p="dummy">TRAINING DUMMY: <small id="dumMode"></small></button><button class="mbtn" data-p="moves">MOVE LIST</button><button class="mbtn" data-p="select">CHARACTER SELECT</button><button class="mbtn" data-p="menu">MAIN MENU</button></div></div></div>
-      <div id="buildTag">v32</div>
+      <div id="buildTag">v33</div>
       <!-- story mode ("Hijacked"): story2d.js -->
       <div id="story" hidden>
         <button id="smQuit" hidden>☰ SAVE &amp; STORY MAP <small>ESC</small></button>
@@ -2405,6 +2405,13 @@ function initPad() {
     b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add("on"); codes.forEach((c) => padPress(c, true)); if (navigator.vibrate) navigator.vibrate(8); e.preventDefault(); }); for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, up); });
   document.addEventListener("contextmenu", (e) => e.preventDefault()); document.addEventListener("gesturestart", (e) => e.preventDefault());
 }
+/* draw every sheet a fighter uses once into a tiny canvas, so the browser decodes and uploads them before the fight instead of mid-combo */
+const WARMED = new Set();
+function warmSheets(ids) {
+  let c; try { c = document.createElement("canvas").getContext("2d"); } catch (_) { return; } if (!c) return; c.canvas.width = c.canvas.height = 2;
+  for (const id of ids) { if (!id || WARMED.has(id)) continue; WARMED.add(id);
+    for (const im of [SPR.img[id], SPR.extra[id], SPR.motion[id], SPR.flow[id], SPR.sword[id], SPR.port[id]]) if (im && im.naturalWidth) { try { if (im.decode) im.decode().catch(() => {}); c.drawImage(im, 0, 0, 2, 2); } catch (_) {} } }
+}
 class KeyCtrl {
   constructor(map) { this.map = map; this.prev = {}; this.cur = {}; }
   read() { const c = {}; for (const k in this.map) c[k] = KEYS.has(this.map[k]); this.pressed = {}; for (const k in c) this.pressed[k] = c[k] && !this.prev[k]; this.prev = c; this.cur = c; return c; }
@@ -2584,6 +2591,7 @@ class Game {
   constructor(view, opts) {
     this.view = view; this.opts = opts; this.parts = new Particles2D(); this.proj = []; this.time = 0; this.hitstop = 0; this.slow = 1;
     this.zones = []; this.stage = { id: opts.stage || "environment" }; view.setStage(this.stage.id);
+    warmSheets([opts.p1, opts.p2]); // unpack both fighters' sprite sheets now, not on the first frame each one is drawn (that was a visible hitch)
     this.f = [new Fighter(this, opts.p1, 0, opts.c1), new Fighter(this, opts.p2, 1, opts.c2)];
     this.camX = 0; this.camD = 9; this.timer = 99; this.phase = "intro"; this.pt = 0; this.cine = null; this.result = null;
     this.f.forEach((f) => f.set("intro")); this.sfx = (n) => AUDIO.sfx(n);

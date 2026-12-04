@@ -34,8 +34,12 @@ def clean_white(rgba, keep_all=False):
     bg = _flood(whiteish, border)
     # white trapped between arms, legs and body: flat near-pure white, like the background itself
     lab, n = ndimage.label(~bg & (lo >= 244) & (chroma < 12))
+    body = ~bg; ys_ = np.nonzero(body.any(1))[0]; top_ = ys_.min() if len(ys_) else 0; hgt_ = (ys_.max() - top_) if len(ys_) else h
     for k in range(1, n + 1):
-        s_ = lab == k
+        s_ = lab == k; yy = np.nonzero(s_.any(1))[0]
+        # a white HELMET is flat white ringed by outline too, but sits in the top fifth of the body: keep it
+        # (Mito's idle frame 8 lost its whole helmet this way)
+        if len(yy) and yy.max() < top_ + hgt_ * .2: continue
         if s_.sum() < 20 or rgb[s_].std(0).mean() >= 4.5: continue
         # a real gap is ringed by the dark outline; a white suit highlight is ringed by grey shading
         ring = ndimage.binary_dilation(s_, iterations=3) & ~s_

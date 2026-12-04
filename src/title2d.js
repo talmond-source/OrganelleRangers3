@@ -26,18 +26,19 @@ const SHOW = {
     if (!this.on) return; this.t += dt; const t = this.t, g = VIEW.x, id = this.picks[0]; if (!id) return;
     VIEW.camX = 0; VIEW.S = 118; VIEW.setStage("membranes"); VIEW.begin(dt);
     g.save(); g.fillStyle = "rgba(4,6,18,.5)"; g.fillRect(0, 0, VIEW_W, VIEW_H); g.restore();
-    const info = BYID[id], x = -3.05;
+    // Single Player shows your pick on the left; Versus adds Player 2's on the right, facing in
+    for (let p = 0; p < 2; p++) { const pid = this.picks[p]; if (!pid) continue; const info = BYID[pid], x = p ? 3.05 : -3.05, face = p ? -1 : 1, fl = this.flashP === p && this.flashT > 0 ? this.flashT : 0;
     const cx = VIEW.sx(x), cy = VIEW.sy(1.0), gr = g.createRadialGradient(cx, cy, 10, cx, cy, 2.2 * VIEW.S); gr.addColorStop(0, rgba(info.hex, 0.45)); gr.addColorStop(1, rgba(info.hex, 0)); g.fillStyle = gr; g.fillRect(cx - 300, cy - 300, 600, 600);
     // showcase: idle, then a quick punch, a kick, a hop and a power stance
-    const k = t % 4.6, seq = [[2.2, 0], [2.32, 4], [2.44, 5], [2.62, 6], [2.74, 7], [2.88, 8], [3.16, 9], [3.3, 10], [3.5, 11], [4.0, 8], [4.1, 0]];
+    const k = (t + p * 2.3) % 4.6, seq = [[2.2, 0], [2.32, 4], [2.44, 5], [2.62, 6], [2.74, 7], [2.88, 8], [3.16, 9], [3.3, 10], [3.5, 11], [4.0, 8], [4.1, 0]];
     let fr = 0; for (const [end, f] of seq) if (k < end) { fr = k < 2.2 ? 0 : f; break; }
     g.save(); g.fillStyle = "rgba(0,0,0,.5)"; g.beginPath(); g.ellipse(cx, FLOOR_Y + 3, 0.6 * VIEW.S, 0.09 * VIEW.S, 0, 0, TAU); g.fill(); g.restore();
-    drawFrame(g, id, fr, x, 0, 1, { scale: 1.05, squash: fr ? 1 : 1 + Math.sin(t * 3) * 0.008, flash: this.flashT > 0 ? this.flashT : 0 });
+    drawFrame(g, pid, fr, x, 0, face, { scale: 1.05, squash: fr ? 1 : 1 + Math.sin(t * 3) * 0.008, flash: fl }); }
     if (this.flashT > 0) this.flashT -= dt;
     this.parts.update(dt); this.parts.draw(g);
     VIEW.end(dt);
   },
-  lockFx(id) { this.flashT = 0.25; this.parts.boom(V3(-3.05, 0, 0), BYID[id].hex, 0.9); },
+  lockFx(id, p = 0) { this.flashT = 0.25; this.flashP = p; this.parts.boom(V3(p ? 3.05 : -3.05, 0, 0), BYID[id].hex, 0.9); },
 };
 /* portraits for menus and the HUD: the approved Ranger art, plus the Phage's head from its sheet */
 const PORTRAITS = {};

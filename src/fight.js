@@ -32,10 +32,11 @@ class KeyCtrl {
 /* Single-player controls, early-arcade simple: arrows to move, two attack buttons, space for the Megaform.
    Both attack buttons together = special. Hold away from the opponent to block. */
 class PlayerCtrl {
-  constructor() { this.prev = {}; this.pend = { punch: 0, kick: 0 }; this.cur = {}; this.pressed = {}; }
+  constructor(src) { this.prev = {}; this.pend = { punch: 0, kick: 0 }; this.cur = {}; this.pressed = {}; this.src = src || null; } // src: another player's buttons (Versus Player 2's controller)
   read(game, me) {
-    const K = (...c) => c.some((k) => KEYS.has(k));
-    const raw = { left: K("ArrowLeft"), right: K("ArrowRight"), up: K("ArrowUp"), down: K("ArrowDown"), punch: K("KeyZ", "KeyA", "PadPunch"), kick: K("KeyX", "KeyS", "PadKick"), ult: K("Space", "PadUlt"), special: K("PadSpecial") };
+    const K = (...c) => c.some((k) => KEYS.has(k)), h = this.src && this.src();
+    const raw = this.src ? { left: !!(h && h.left), right: !!(h && h.right), up: !!(h && h.up), down: !!(h && h.down), punch: !!(h && h.punch), kick: !!(h && h.kick), ult: !!(h && h.ult), special: !!(h && h.special) }
+      : { left: K("ArrowLeft"), right: K("ArrowRight"), up: K("ArrowUp"), down: K("ArrowDown"), punch: K("KeyZ", "KeyA", "PadPunch"), kick: K("KeyX", "KeyS", "PadKick"), ult: K("Space", "PadUlt"), special: K("PadSpecial") };
     const edge = {}; for (const k in raw) edge[k] = raw[k] && !this.prev[k]; this.prev = raw;
     const c = { left: raw.left, right: raw.right, up: raw.up, down: raw.down, ult: raw.ult }, pr = { up: edge.up, ult: edge.ult };
     if (edge.punch) this.pend.punch = 4; if (edge.kick) this.pend.kick = 4;
@@ -239,7 +240,9 @@ class Game {
     att.meter = Math.min(100, att.meter + dmg * 0.9); def.meter = Math.min(100, def.meter + dmg * 0.55);
     this.parts.hit(at, att.info.hex, mv.big || (dmg >= 10 ? 1.4 : 1)); this.hitstop = mv.hitstop ?? (dmg >= 10 ? 8 : 5); this.view.shake = Math.max(this.view.shake, dmg >= 10 ? 0.22 : 0.1);
     this.sfx(mv.sfx || "hit"); def.flash = 0.08; def.lowHit = mv.level === "low";
-    if (typeof PAD !== "undefined") PAD.rumble(def.slot === 0 ? (dmg >= 10 ? 0.9 : 0.5) : (dmg >= 10 ? 0.35 : 0.15), dmg >= 10 ? 200 : 90);
+    if (typeof PAD !== "undefined") { const ms = dmg >= 10 ? 200 : 90, hard = dmg >= 10 ? 0.9 : 0.5, soft = dmg >= 10 ? 0.35 : 0.15;
+      if (typeof APP !== "undefined" && APP.gameMode === "versus") { PAD.rumble(hard, ms, def.slot); PAD.rumble(soft, ms, 1 - def.slot); } // each controller buzzes for its own Ranger
+      else PAD.rumble(def.slot === 0 ? hard : soft, ms); }
     if (this.phase !== "fight") return "hit";
     if (mv.launch || !def.grounded) { def.tripped = false; def.set("air"); def.vx = dir * (mv.launch ? mv.launch[0] : 2.5); def.vy = mv.launch ? mv.launch[1] : 6.5; def.y = Math.max(def.y, 0.01); }
     else if (mv.trip) { def.tripped = true; def.set("trip"); def.vy = 4.5; def.y = 0.01; def.vx = dir * 1.2; }

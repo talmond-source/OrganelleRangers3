@@ -43,6 +43,30 @@ function storyImg(k) { if (typeof STORY_DATA === "undefined" || !STORY_DATA[k]) 
 const smEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const smName = (id) => (id === "phage" ? "The Phage" : (BYID[id] ? BYID[id].name.replace(" Ranger", "") : id));
 
+/* the Move List panel during a Cell Rescue mission: what USE, ATTACK and BLASTER are on the keyboard and on a controller */
+function missionControls(M, info) {
+  const K = (...k) => k.map((x) => `<kbd>${x}</kbd>`).join(""), P = (b) => `<b class="gpb">${b}</b>`;
+  return `<div class="pcard" style="--c:${info ? info.hex : "#4fd1c5"}"><h3>Mission controls</h3><div class="who">${smEsc(M.name || "Cell Rescue").toUpperCase()}</div>
+    <div class="mv"><span class="mvh">KEYBOARD</span>
+      <span class="k">${K("←", "→")}</span><span>Move</span>
+      <span class="k">${K("↑")} or ${K("SPACE")}</span><span>Jump</span>
+      <span class="k">${K("Z")}</span><span>Attack · in the air with ${K("↓")}: dive kick</span>
+      <span class="k">${K("X")}</span><span>Blaster</span>
+      <span class="k">${K("E")}</span><span>Use (pick up, place, switch on)</span>
+      <span class="k">${K("C")}</span><span>Dodge</span>
+      <span class="k">${K("ESC")}</span><span>Pause</span>
+      <span class="k"></span><span class="sub">Aiming missions: arrow keys or the mouse to aim, ${K("Z")}, ${K("SPACE")} or a click to fire, ${K("E")} to use.</span><hr>
+      <span class="mvh">CONTROLLER</span>
+      <span class="k">${P("STICK")}</span><span>Move</span>
+      <span class="k">${P("A")}</span><span>Jump</span>
+      <span class="k">${P("X")}</span><span>Attack</span>
+      <span class="k">${P("Y")}</span><span>Blaster</span>
+      <span class="k">${P("B")}</span><span>Use</span>
+      <span class="k">${P("RB")}</span><span>Dodge</span>
+      <span class="k">${P("☰")}</span><span>Pause</span>
+      <span class="k"></span><span class="sub">Aiming missions: stick to aim, ${P("A")} to fire, ${P("B")} to use.</span>
+    </div></div>`;
+}
 const SM = {
   S: null, active: false, wait: null, busy: false, keyNav: null, gen: 0,
   load() { try { this.S = JSON.parse(localStorage.getItem(SM_KEY) || "null"); } catch (_) { this.S = null; } },
@@ -223,7 +247,8 @@ const SM = {
       const f = document.createElement("iframe"); f.title = "Cell Rescue mission"; f.setAttribute("allow", "gamepad; autoplay; fullscreen");
       f.src = "mission/index.html?" + new URLSearchParams({ mission: M.cr, zone: M.zone, name: S.name || "Ranger" });
       box.replaceChildren(f); box.hidden = false;
-      const end = (v) => { removeEventListener("message", on); this.missionEnd = null; box.hidden = true; box.replaceChildren(); APP.mode = "story"; this.music(); res(v); };
+      const cards = $id("cards"), was = cards.innerHTML; cards.innerHTML = missionControls(M, BYID[M.cr]); // the mission's buttons in the Move List panel while it plays
+      const end = (v) => { removeEventListener("message", on); this.missionEnd = null; box.hidden = true; box.replaceChildren(); cards.innerHTML = was; APP.mode = "story"; this.music(); res(v); };
       const on = (e) => { const d = e.data || {}; if (d.source !== "cell-rescue" || e.source !== f.contentWindow) return;
         if (d.type === "ready") { try { f.focus(); f.contentWindow.focus(); } catch (_) {} }
         else if (d.type === "done") { if (d.stars) { S.stars = S.stars || {}; S.stars[S.ch] = Math.max(S.stars[S.ch] || 0, d.stars); } (d.answers || []).forEach((a) => this.record({ ch: S.ch, kind: "mission", q: a.question, right: !!a.correct, tries: a.correct ? 0 : 1, solved: true }, {})); end("done"); }

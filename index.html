@@ -239,6 +239,8 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
 
 
 .pill{font-family:var(--px);font-size:8px;letter-spacing:.1em;color:#cfc8e6;background:#2b2644;border:2px solid #4a4370;border-radius:999px;padding:9px 16px;touch-action:none}
+/* a controller is in use on a phone or iPad (Single Player or two-controller Versus, e.g. mirrored to a classroom display): no on-screen pad, the picture alone, centred */
+.pcard .mvh{grid-column:1/-1;font-family:var(--px);font-size:8px;letter-spacing:.12em;color:var(--c);margin-top:2px} .pcard .gpb{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .35em;border-radius:999px;background:#2b2644;border:1px solid #4a4370;color:#fff;font-size:10px;font-weight:800} .mbtn[hidden]{display:none!important} #mainList:has(#vsBtn:not([hidden])){gap:.3cqw} #mainList:has(#vsBtn:not([hidden])) .mbtn{padding-top:.48cqw;padding-bottom:.48cqw}  #title:has(#vsBtn:not([hidden])) .logo2.small{margin-top:-19cqw}  
 /* phone held sideways: screen fills the display, pad floats over the corners */
 @media (orientation:landscape){
   
@@ -463,7 +465,7 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
         <div class="logo2 small"><div class="lgw"><img class="lg" alt="Organelle Rangers"><i class="shine"></i></div></div>
         <div class="mlist" id="mainList">
           <button class="mbtn" data-go="story"><b>STORY MODE</b><small>"Hijacked": save the cell, chapter by chapter</small></button>
-          <button class="mbtn" data-go="arcade"><b>SINGLE PLAYER</b><small>Climb the tower. Stop the Phage.</small></button>
+          <button class="mbtn" data-go="arcade"><b>SINGLE PLAYER</b><small>Climb the tower. Stop the Phage.</small></button><button class="mbtn" data-go="versus" id="vsBtn" hidden><b>VERSUS</b><small>Two controllers, one screen.</small></button>
           <button class="mbtn" data-go="training"><b>TRAINING</b><small>Practice with a full Megaform meter</small></button>
           <button class="mbtn" data-go="settings"><b>SETTINGS</b><small>Sound and screen filters</small></button>
         </div>
@@ -504,7 +506,7 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
       </div>
       <!-- pause -->
       <div class="menu res" id="pause" hidden><div class="card"><h2>PAUSED</h2><div class="mlist" id="pauseList" style="margin:0 auto"><button class="mbtn" data-p="resume">RESUME</button><button class="mbtn" data-p="dummy">TRAINING DUMMY: <small id="dumMode"></small></button><button class="mbtn" data-p="moves">MOVE LIST</button><button class="mbtn" data-p="select">CHARACTER SELECT</button><button class="mbtn" data-p="menu">MAIN MENU</button></div></div></div>
-      <div id="buildTag">v30</div>
+      <div id="buildTag">v31</div>
       <!-- story mode ("Hijacked"): story2d.js -->
       <div id="story" hidden>
         <button id="smQuit" hidden>☰ SAVE &amp; STORY MAP <small>ESC</small></button>
@@ -2399,10 +2401,11 @@ class KeyCtrl {
 /* Single-player controls, early-arcade simple: arrows to move, two attack buttons, space for the Megaform.
    Both attack buttons together = special. Hold away from the opponent to block. */
 class PlayerCtrl {
-  constructor() { this.prev = {}; this.pend = { punch: 0, kick: 0 }; this.cur = {}; this.pressed = {}; }
+  constructor(src) { this.prev = {}; this.pend = { punch: 0, kick: 0 }; this.cur = {}; this.pressed = {}; this.src = src || null; } // src: another player's buttons (Versus Player 2's controller)
   read(game, me) {
-    const K = (...c) => c.some((k) => KEYS.has(k));
-    const raw = { left: K("ArrowLeft"), right: K("ArrowRight"), up: K("ArrowUp"), down: K("ArrowDown"), punch: K("KeyZ", "KeyA", "PadPunch"), kick: K("KeyX", "KeyS", "PadKick"), ult: K("Space", "PadUlt"), special: K("PadSpecial") };
+    const K = (...c) => c.some((k) => KEYS.has(k)), h = this.src && this.src();
+    const raw = this.src ? { left: !!(h && h.left), right: !!(h && h.right), up: !!(h && h.up), down: !!(h && h.down), punch: !!(h && h.punch), kick: !!(h && h.kick), ult: !!(h && h.ult), special: !!(h && h.special) }
+      : { left: K("ArrowLeft"), right: K("ArrowRight"), up: K("ArrowUp"), down: K("ArrowDown"), punch: K("KeyZ", "KeyA", "PadPunch"), kick: K("KeyX", "KeyS", "PadKick"), ult: K("Space", "PadUlt"), special: K("PadSpecial") };
     const edge = {}; for (const k in raw) edge[k] = raw[k] && !this.prev[k]; this.prev = raw;
     const c = { left: raw.left, right: raw.right, up: raw.up, down: raw.down, ult: raw.ult }, pr = { up: edge.up, ult: edge.ult };
     if (edge.punch) this.pend.punch = 4; if (edge.kick) this.pend.kick = 4;
@@ -2606,7 +2609,9 @@ class Game {
     att.meter = Math.min(100, att.meter + dmg * 0.9); def.meter = Math.min(100, def.meter + dmg * 0.55);
     this.parts.hit(at, att.info.hex, mv.big || (dmg >= 10 ? 1.4 : 1)); this.hitstop = mv.hitstop ?? (dmg >= 10 ? 8 : 5); this.view.shake = Math.max(this.view.shake, dmg >= 10 ? 0.22 : 0.1);
     this.sfx(mv.sfx || "hit"); def.flash = 0.08; def.lowHit = mv.level === "low";
-    if (typeof PAD !== "undefined") PAD.rumble(def.slot === 0 ? (dmg >= 10 ? 0.9 : 0.5) : (dmg >= 10 ? 0.35 : 0.15), dmg >= 10 ? 200 : 90);
+    if (typeof PAD !== "undefined") { const ms = dmg >= 10 ? 200 : 90, hard = dmg >= 10 ? 0.9 : 0.5, soft = dmg >= 10 ? 0.35 : 0.15;
+      if (typeof APP !== "undefined" && APP.gameMode === "versus") { PAD.rumble(hard, ms, def.slot); PAD.rumble(soft, ms, 1 - def.slot); } // each controller buzzes for its own Ranger
+      else PAD.rumble(def.slot === 0 ? hard : soft, ms); }
     if (this.phase !== "fight") return "hit";
     if (mv.launch || !def.grounded) { def.tripped = false; def.set("air"); def.vx = dir * (mv.launch ? mv.launch[0] : 2.5); def.vy = mv.launch ? mv.launch[1] : 6.5; def.y = Math.max(def.y, 0.01); }
     else if (mv.trip) { def.tripped = true; def.set("trip"); def.vy = 4.5; def.y = 0.01; def.vx = dir * 1.2; }
@@ -2873,7 +2878,9 @@ class DummyCtrl { constructor() { this.cur = {}; this.pressed = {}; this.mode = 
 
    Fight:  stick / d-pad move \u00b7 A punch \u00b7 B kick \u00b7 X special (= punch+kick) \u00b7 Y, RB or RT Megaform
            LB or LT also does a special \u00b7 Start (Menu) pauses
-   Menus:  stick / d-pad choose \u00b7 A select \u00b7 B back \u00b7 Start select */
+   Menus:  stick / d-pad choose \u00b7 A select \u00b7 B back \u00b7 Start select
+   Versus (two controllers on one screen): the controller that has been driving the menus is Player 1, and the first
+   other controller to press a button becomes Player 2. Player 2 picks its own Ranger and fights through PAD.held(1). */
 const PAD = (() => {
   // Edge on Xbox: ask for raw controller input instead of the browsing cursor (ignored elsewhere)
   try { navigator.gamepadInputEmulation = "gamepad"; } catch (_) {}
@@ -2882,6 +2889,8 @@ const PAD = (() => {
   const HOLD = { punch: "PadPunch", kick: "PadKick", special: "PadSpecial", ult: "PadUlt" };
   let prev = {}, dirPrev = {}, repeatAt = {}, active = false, index = -1, qWas = false;
   const S = { connected: false, active: false, name: "" };
+  let p2 = -1, p2Prev = {}, p2DirPrev = {}, p2Rep = {}; const P2 = { left: false, right: false, up: false, down: false, punch: false, kick: false, special: false, ult: false };
+  const versus = () => typeof APP !== "undefined" && APP.gameMode === "versus" && ["select", "fight", "paused", "results"].includes(APP.mode);
 
   const btn = (gp, i) => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
   const send = (code) => { // a full key press, for menus, the intro movie and pausing
@@ -2895,7 +2904,8 @@ const PAD = (() => {
     if (typeof refreshHints === "function") refreshHints();
   }
   addEventListener("gamepadconnected", (e) => { S.connected = true; S.name = e.gamepad.id; if (typeof HUD !== "undefined" && HUD.toast) try { HUD.toast(0, "CONTROLLER CONNECTED"); } catch (_) {} });
-  addEventListener("gamepaddisconnected", () => { S.connected = !!pick(); for (const k of Object.values(DIRS).concat(Object.values(HOLD))) KEYS.delete(k); });
+  addEventListener("gamepaddisconnected", (e) => { S.connected = !!pick(); for (const k of Object.values(DIRS).concat(Object.values(HOLD))) KEYS.delete(k);
+    if (e.gamepad && e.gamepad.index === p2) { p2 = -1; for (const k in P2) P2[k] = false; if (typeof APP !== "undefined" && APP.p2Lost) APP.p2Lost(); } });
   // keyboard or mouse use hands the hints back to the keyboard
   addEventListener("keydown", (e) => { if (e.isTrusted) setUsing(false); }, true);
   addEventListener("pointerdown", (e) => { if (e.isTrusted && e.pointerType === "mouse") setUsing(false); }, true);
@@ -2903,12 +2913,11 @@ const PAD = (() => {
   function pick() {
     const list = navigator.getGamepads ? navigator.getGamepads() : [];
     if (index >= 0 && list[index] && list[index].connected) return list[index];
-    for (const gp of list) if (gp && gp.connected && gp.buttons.some((b) => b.pressed)) { index = gp.index; return gp; }
-    for (const gp of list) if (gp && gp.connected) return gp;
+    for (const gp of list) if (gp && gp.connected && gp.index !== p2 && gp.buttons.some((b) => b.pressed)) { index = gp.index; return gp; }
+    for (const gp of list) if (gp && gp.connected && gp.index !== p2) return gp;
     return null;
   }
-  function poll() {
-    const gp = pick(); if (!gp) return;
+  function readPad(gp) {
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, dz = 0.45, std = gp.mapping === "standard";
     const dir = { up: btn(gp, B.UP) || ay < -dz, down: btn(gp, B.DOWN) || ay > dz, left: btn(gp, B.LEFT) || ax < -dz, right: btn(gp, B.RIGHT) || ax > dz };
     // controllers the browser doesn't recognise often report the d-pad as one "hat" axis (axis 9: -1 = up, then clockwise in 2/7 steps)
@@ -2916,6 +2925,28 @@ const PAD = (() => {
     const hk = (hat + 1) * 3.5, h = Math.round(hk);
     if (h >= 0 && h <= 7 && Math.abs(hk - h) < 0.15) { if (h === 7 || h <= 1) dir.up = true; if (h >= 1 && h <= 3) dir.right = true; if (h >= 3 && h <= 5) dir.down = true; if (h >= 5 && h <= 7) dir.left = true; }
     const now = {}; for (const k in B) now[k] = btn(gp, B[k]); for (let i = 0; i < 10; i++) now["b" + i] = btn(gp, i);
+    return { dir, now, std };
+  }
+  // Player 2's controller in Versus: its own held buttons for the fight, and its own presses for picking a Ranger
+  function pollP2(p1) {
+    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    if (p2 >= 0 && (!list[p2] || !list[p2].connected || p2 === p1)) p2 = -1;
+    if (p2 < 0) for (const gp of list) if (gp && gp.connected && gp.index !== p1 && gp.buttons.some((b) => b.pressed)) { p2 = gp.index; p2Prev = {}; p2DirPrev = {}; for (const k in readPad(gp).now) p2Prev[k] = true; if (APP.p2Joined) APP.p2Joined(); break; }
+    const gp = p2 >= 0 ? list[p2] : null; if (!gp) { for (const k in P2) P2[k] = false; return; }
+    const { dir, now, std } = readPad(gp), edge = (k) => now[k] && !p2Prev[k];
+    Object.assign(P2, dir, { punch: now.A, kick: now.B, special: now.X || now.LB || now.LT, ult: now.Y || now.RB || now.RT });
+    if (APP.mode === "select" && APP.p2Input) {
+      const t = performance.now();
+      for (const k in DIRS) { if (dir[k] && !p2DirPrev[k]) { APP.p2Input(k); p2Rep[k] = t + 380; } else if (dir[k] && t >= p2Rep[k]) { APP.p2Input(k); p2Rep[k] = t + 140; } }
+      if (std ? edge("A") || edge("START") : [0, 1, 2, 3, 9].some((i) => now["b" + i] && !p2Prev["b" + i])) APP.p2Input("ok"); else if (edge("B")) APP.p2Input("back");
+    } else if (APP.mode === "fight" && (edge("START") || edge("VIEW"))) send("Escape"); // either player can pause
+    p2Prev = now; p2DirPrev = dir;
+  }
+  function poll() {
+    const gp = pick();
+    if (versus()) pollP2(gp ? gp.index : -1); else if (p2 >= 0) { p2 = -1; for (const k in P2) P2[k] = false; }
+    if (!gp) return;
+    const { dir, now, std } = readPad(gp);
     if (!S.seen) { S.seen = true; const tag = document.getElementById("buildTag"); if (tag) tag.textContent += " \u00b7 pad " + (std ? "std" : "raw " + gp.buttons.length + "/" + gp.axes.length); }
     const anyNow = Object.values(now).some(Boolean) || Object.values(dir).some(Boolean);
     if (typeof APP !== "undefined" && APP.mode === "mission") { prev = now; dirPrev = dir; return; } // a Cell Rescue mission frame reads the controller itself
@@ -2960,8 +2991,10 @@ const PAD = (() => {
   }
   (function loop() { try { poll(); } catch (_) {} requestAnimationFrame(loop); })();
   // a short buzz when you land or take a hit (pads that support it)
-  S.rumble = (strong, ms = 120) => { if (!active || strong <= 0) return; const gp = pick(); const v = gp && gp.vibrationActuator; if (!v || !v.playEffect) return;
+  S.rumble = (strong, ms = 120, seat = 0) => { if (!active || strong <= 0) return; const gp = seat === 1 ? (p2 >= 0 && navigator.getGamepads()[p2]) : pick(); const v = gp && gp.vibrationActuator; if (!v || !v.playEffect) return;
     try { v.playEffect("dual-rumble", { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, strong * 0.7) }).catch(() => {}); } catch (_) {} };
+  S.held = (seat) => (seat === 1 ? P2 : null); // Player 2's buttons, read by its PlayerCtrl
+  S.p2 = () => p2 >= 0;
   return S;
 })();
 
@@ -5526,18 +5559,19 @@ const SHOW = {
     if (!this.on) return; this.t += dt; const t = this.t, g = VIEW.x, id = this.picks[0]; if (!id) return;
     VIEW.camX = 0; VIEW.S = 118; VIEW.setStage("membranes"); VIEW.begin(dt);
     g.save(); g.fillStyle = "rgba(4,6,18,.5)"; g.fillRect(0, 0, VIEW_W, VIEW_H); g.restore();
-    const info = BYID[id], x = -3.05;
+    // Single Player shows your pick on the left; Versus adds Player 2's on the right, facing in
+    for (let p = 0; p < 2; p++) { const pid = this.picks[p]; if (!pid) continue; const info = BYID[pid], x = p ? 3.05 : -3.05, face = p ? -1 : 1, fl = this.flashP === p && this.flashT > 0 ? this.flashT : 0;
     const cx = VIEW.sx(x), cy = VIEW.sy(1.0), gr = g.createRadialGradient(cx, cy, 10, cx, cy, 2.2 * VIEW.S); gr.addColorStop(0, rgba(info.hex, 0.45)); gr.addColorStop(1, rgba(info.hex, 0)); g.fillStyle = gr; g.fillRect(cx - 300, cy - 300, 600, 600);
     // showcase: idle, then a quick punch, a kick, a hop and a power stance
-    const k = t % 4.6, seq = [[2.2, 0], [2.32, 4], [2.44, 5], [2.62, 6], [2.74, 7], [2.88, 8], [3.16, 9], [3.3, 10], [3.5, 11], [4.0, 8], [4.1, 0]];
+    const k = (t + p * 2.3) % 4.6, seq = [[2.2, 0], [2.32, 4], [2.44, 5], [2.62, 6], [2.74, 7], [2.88, 8], [3.16, 9], [3.3, 10], [3.5, 11], [4.0, 8], [4.1, 0]];
     let fr = 0; for (const [end, f] of seq) if (k < end) { fr = k < 2.2 ? 0 : f; break; }
     g.save(); g.fillStyle = "rgba(0,0,0,.5)"; g.beginPath(); g.ellipse(cx, FLOOR_Y + 3, 0.6 * VIEW.S, 0.09 * VIEW.S, 0, 0, TAU); g.fill(); g.restore();
-    drawFrame(g, id, fr, x, 0, 1, { scale: 1.05, squash: fr ? 1 : 1 + Math.sin(t * 3) * 0.008, flash: this.flashT > 0 ? this.flashT : 0 });
+    drawFrame(g, pid, fr, x, 0, face, { scale: 1.05, squash: fr ? 1 : 1 + Math.sin(t * 3) * 0.008, flash: fl }); }
     if (this.flashT > 0) this.flashT -= dt;
     this.parts.update(dt); this.parts.draw(g);
     VIEW.end(dt);
   },
-  lockFx(id) { this.flashT = 0.25; this.parts.boom(V3(-3.05, 0, 0), BYID[id].hex, 0.9); },
+  lockFx(id, p = 0) { this.flashT = 0.25; this.flashP = p; this.parts.boom(V3(p ? 3.05 : -3.05, 0, 0), BYID[id].hex, 0.9); },
 };
 /* portraits for menus and the HUD: the approved Ranger art, plus the Phage's head from its sheet */
 const PORTRAITS = {};
@@ -6150,6 +6184,30 @@ function storyImg(k) { if (typeof STORY_DATA === "undefined" || !STORY_DATA[k]) 
 const smEsc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const smName = (id) => (id === "phage" ? "The Phage" : (BYID[id] ? BYID[id].name.replace(" Ranger", "") : id));
 
+/* the Move List panel during a Cell Rescue mission: what USE, ATTACK and BLASTER are on the keyboard and on a controller */
+function missionControls(M, info) {
+  const K = (...k) => k.map((x) => `<kbd>${x}</kbd>`).join(""), P = (b) => `<b class="gpb">${b}</b>`;
+  return `<div class="pcard" style="--c:${info ? info.hex : "#4fd1c5"}"><h3>Mission controls</h3><div class="who">${smEsc(M.name || "Cell Rescue").toUpperCase()}</div>
+    <div class="mv"><span class="mvh">KEYBOARD</span>
+      <span class="k">${K("\u2190", "\u2192")}</span><span>Move</span>
+      <span class="k">${K("\u2191")} or ${K("SPACE")}</span><span>Jump</span>
+      <span class="k">${K("Z")}</span><span>Attack \u00b7 in the air with ${K("\u2193")}: dive kick</span>
+      <span class="k">${K("X")}</span><span>Blaster</span>
+      <span class="k">${K("E")}</span><span>Use (pick up, place, switch on)</span>
+      <span class="k">${K("C")}</span><span>Dodge</span>
+      <span class="k">${K("ESC")}</span><span>Pause</span>
+      <span class="k"></span><span class="sub">Aiming missions: arrow keys or the mouse to aim, ${K("Z")}, ${K("SPACE")} or a click to fire, ${K("E")} to use.</span><hr>
+      <span class="mvh">CONTROLLER</span>
+      <span class="k">${P("STICK")}</span><span>Move</span>
+      <span class="k">${P("A")}</span><span>Jump</span>
+      <span class="k">${P("X")}</span><span>Attack</span>
+      <span class="k">${P("Y")}</span><span>Blaster</span>
+      <span class="k">${P("B")}</span><span>Use</span>
+      <span class="k">${P("RB")}</span><span>Dodge</span>
+      <span class="k">${P("\u2630")}</span><span>Pause</span>
+      <span class="k"></span><span class="sub">Aiming missions: stick to aim, ${P("A")} to fire, ${P("B")} to use.</span>
+    </div></div>`;
+}
 const SM = {
   S: null, active: false, wait: null, busy: false, keyNav: null, gen: 0,
   load() { try { this.S = JSON.parse(localStorage.getItem(SM_KEY) || "null"); } catch (_) { this.S = null; } },
@@ -6330,7 +6388,8 @@ const SM = {
       const f = document.createElement("iframe"); f.title = "Cell Rescue mission"; f.setAttribute("allow", "gamepad; autoplay; fullscreen");
       f.src = "mission/index.html?" + new URLSearchParams({ mission: M.cr, zone: M.zone, name: S.name || "Ranger" });
       box.replaceChildren(f); box.hidden = false;
-      const end = (v) => { removeEventListener("message", on); this.missionEnd = null; box.hidden = true; box.replaceChildren(); APP.mode = "story"; this.music(); res(v); };
+      const cards = $id("cards"), was = cards.innerHTML; cards.innerHTML = missionControls(M, BYID[M.cr]); // the mission's buttons in the Move List panel while it plays
+      const end = (v) => { removeEventListener("message", on); this.missionEnd = null; box.hidden = true; box.replaceChildren(); cards.innerHTML = was; APP.mode = "story"; this.music(); res(v); };
       const on = (e) => { const d = e.data || {}; if (d.source !== "cell-rescue" || e.source !== f.contentWindow) return;
         if (d.type === "ready") { try { f.focus(); f.contentWindow.focus(); } catch (_) {} }
         else if (d.type === "done") { if (d.stars) { S.stars = S.stars || {}; S.stars[S.ch] = Math.max(S.stars[S.ch] || 0, d.stars); } (d.answers || []).forEach((a) => this.record({ ch: S.ch, kind: "mission", q: a.question, right: !!a.correct, tries: a.correct ? 0 : 1, solved: true }, {})); end("done"); }
@@ -6567,6 +6626,7 @@ const HUD = {
 };
 
 /* ---------- side column ---------- */
+const VERSUS_OK = (() => { try { const q = new URLSearchParams(location.search); return (typeof NATIVE !== "undefined" && NATIVE) || (q.has("versus") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)); } catch (_) { return false; } })();
 const KEYLBL = [{ left: "A", right: "D", up: "W", down: "S", punch: "F", kick: "G", special: "H", block: "R", ult: "T" }, { left: "\u2190", right: "\u2192", up: "\u2191", down: "\u2193", punch: "K", kick: "L", special: ";", block: "O", ult: "P" }];
 // button labels for whichever device was used last (keyboard, touch pad or game controller)
 const GPK = (b) => `<kbd class="gp ${b.toLowerCase()}">${b}</kbd>`;
@@ -6629,10 +6689,11 @@ const APP = {
   toIntro() { this.endGame(); this.mode = "intro"; this.screens(null); HUD.show(false); SHOW.setVisible(false); INTRO.show(true); AUDIO.stopMusic(); document.body.classList.add("story"); INTRO.start(); $id("cards").innerHTML = ""; $id("sideMode").textContent = ""; $id("skipHint").hidden = false; },
   toPress() { const natural = this.mode === "intro" && INTRO.natural; this.mode = "press"; this.screens("press"); $id("skipHint").hidden = true; document.body.classList.remove("story"); INTRO.toLogo(); const l = $id("press").querySelector(".logo2"); l.classList.remove("in"); void l.offsetWidth; l.classList.add("in"); if (!natural) AUDIO.sfx("boom"); },
   toTitle() { const fromFight = !!this.game; if (typeof SM !== "undefined") { SM.active = false; this.story = false; this.storyFight = null; $id("story").hidden = true; $id("smNarr").hidden = true; document.body.classList.remove("smui"); } this.endGame(); this.mode = "title"; this.screens("title"); HUD.show(false); SHOW.setVisible(false); INTRO.show(true); if (INTRO.phase !== "logo") INTRO.toLogo(); this.menuSel("mainList", 0); $id("sideMode").textContent = ""; $id("cards").innerHTML = ""; if (fromFight || !AUDIO.music) this.setMusic("menu"); },
-  menuSel(list, i) { const btns = [...$id(list).querySelectorAll(".mbtn")]; this.sel = (i + btns.length) % btns.length; btns.forEach((b, k) => b.classList.toggle("sel", k === this.sel)); this.menuList = list; },
+  menuSel(list, i) { const btns = [...$id(list).querySelectorAll(".mbtn:not([hidden])")]; this.sel = (i + btns.length) % btns.length; btns.forEach((b, k) => b.classList.toggle("sel", k === this.sel)); this.menuList = list; },
   bindMenus() {
     storyArt(); $id("story").addEventListener("click", (e) => SM.click(e)); $id("smNarr").addEventListener("click", () => SM.narrNext && SM.narrNext()); SM.narrHome(); matchMedia("(orientation: portrait)").addEventListener("change", () => SM.narrHome());
     $id("mainList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.mainGo(b.dataset.go); });
+    { const vb = $id("vsBtn"); if (vb) vb.hidden = !VERSUS_OK; }
     $id("setList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.setGo(b.dataset.set); });
     $id("pauseList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.pauseGo(b.dataset.p); });
     $id("resList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.resGo(b.dataset.r); });
@@ -6644,18 +6705,36 @@ const APP = {
   setGo(k) { AUDIO.sfx("select"); if (k === "back") return this.toTitle(); SET[k] = !SET[k]; saveSet(); this.applySettings(); if (k === "sound" && SET.sound) { AUDIO.init(); AUDIO.prime(); this.setMusic("menu"); } },
   /* ---------- select ---------- */
   buildGrid() { $id("grid").innerHTML = ROSTER.map((r, i) => `<div class="tile ${r.ready ? "" : "lock"}" data-i="${i}" style="--c:${r.hex};background-image:url(${PORTRAITS[r.id]})">${r.ready ? "" : '<div class="soon">SOON</div>'}</div>`).join("");
-    $id("grid").addEventListener("click", (e) => { const t = e.target.closest(".tile"); if (!t || this.locked[0]) return; const i = +t.dataset.i; if (this.cursor[0] !== i) { this.cursor[0] = i; AUDIO.sfx("move"); this.drawSel(); } else this.lockPick(0); }); },
+    $id("grid").addEventListener("click", (e) => { const t = e.target.closest(".tile"); if (!t) return; const p = !this.locked[0] ? 0 : this.gameMode === "versus" && !this.locked[1] ? 1 : -1; if (p < 0) return;
+      const i = +t.dataset.i; if (this.cursor[p] !== i) { this.cursor[p] = i; AUDIO.sfx("move"); this.drawSel(); } else this.lockPick(p); }); },
   toSelect() { SHOW.parts.clear(); SHOW.t = 0; this.endGame(); this.mode = "select"; this.screens("sel"); HUD.show(false); INTRO.show(false); SHOW.setVisible(true); this.locked = [false, false]; this.cursor = [0, 1];
-    $id("sideMode").textContent = this.gameMode === "training" ? "TRAINING" : "SINGLE PLAYER"; this.drawSel(); },
+    $id("sideMode").textContent = this.gameMode === "training" ? "TRAINING" : this.gameMode === "versus" ? "VERSUS" : "SINGLE PLAYER";
+    $id("sel").querySelector(".seltitle").textContent = this.gameMode === "versus" ? "PLAYER 1 VS PLAYER 2" : "SELECT YOUR RANGER"; this.drawSel(); },
   drawSel() {
-    document.querySelectorAll(".tile").forEach((t, i) => { t.querySelectorAll(".cur").forEach((c) => c.remove()); if (this.cursor[0] === i) t.insertAdjacentHTML("beforeend", '<div class="cur p1"><b>YOU</b></div>'); });
-    const a = ROSTER[this.cursor[0]]; SHOW.picks = [a.id, null];
-    const el = $id("selN0"); el.style.setProperty("--c", a.hex); el.innerHTML = `${a.name.toUpperCase()}<small>${a.color.toUpperCase()} \u00b7 ${a.style.toUpperCase()}${this.locked[0] ? " \u00b7 READY" : ""}</small>`;
-    const er = $id("selN1"); er.style.setProperty("--c", a.hex); er.innerHTML = `<small>MEGAFORM</small>${MOVES[a.id].ult.name.toUpperCase()}`;
+    const vs = this.gameMode === "versus";
+    document.querySelectorAll(".tile").forEach((t, i) => { t.querySelectorAll(".cur").forEach((c) => c.remove()); if (this.cursor[0] === i) t.insertAdjacentHTML("beforeend", `<div class="cur p1"><b>${vs ? "P1" : "YOU"}</b></div>`); if (vs && this.cursor[1] === i) t.insertAdjacentHTML("beforeend", '<div class="cur p2"><b>P2</b></div>'); });
+    const a = ROSTER[this.cursor[0]], b = ROSTER[this.cursor[1]]; SHOW.picks = [a.id, vs ? b.id : null];
+    const el = $id("selN0"); el.style.setProperty("--c", a.hex); el.innerHTML = `${vs ? "P1 \u00b7 " : ""}${a.name.toUpperCase()}<small>${a.color.toUpperCase()} \u00b7 ${a.style.toUpperCase()}${this.locked[0] ? " \u00b7 READY" : ""}</small>`;
+    const er = $id("selN1");
+    if (vs) { er.style.setProperty("--c", b.hex); er.innerHTML = PAD.p2() || this.locked[1] ? `P2 \u00b7 ${b.name.toUpperCase()}<small>${b.color.toUpperCase()} \u00b7 ${b.style.toUpperCase()}${this.locked[1] ? " \u00b7 READY" : ""}</small>` : `PLAYER 2<small>CONNECT A 2ND CONTROLLER \u00b7 PRESS A</small>`; }
+    else { er.style.setProperty("--c", a.hex); er.innerHTML = `<small>MEGAFORM</small>${MOVES[a.id].ult.name.toUpperCase()}`; }
     this.selHintText();
     sideCards([{ id: a.id, slot: 0 }]);
   },
+  // Versus: Player 2's controller picks its own Ranger (gamepad.js calls these)
+  p2Input(k) { if (this.mode !== "select" || this.gameMode !== "versus") return;
+    if (k === "back") { if (this.locked[1] && !this._vsGo) { this.locked[1] = false; AUDIO.sfx("select"); this.drawSel(); } return; }
+    if (this.locked[1]) return;
+    if (k === "ok") return this.lockPick(1);
+    let i = this.cursor[1]; const col = i % 7, row = Math.floor(i / 7); if (k === "left") i = row * 7 + ((col + 6) % 7); if (k === "right") i = row * 7 + ((col + 1) % 7); if (k === "up" || k === "down") i = ((row + 1) % 2) * 7 + col;
+    this.cursor[1] = i; AUDIO.sfx("move"); this.drawSel(); },
+  p2Joined() { if (typeof HUD !== "undefined" && HUD.toast) try { HUD.toast(1, "PLAYER 2 CONTROLLER READY"); } catch (_) {} AUDIO.sfx("confirm"); if (this.mode === "select") this.drawSel(); },
+  p2Lost() { if (this.gameMode !== "versus") return; if (this.mode === "fight") this.pause(true); if (this.mode === "select") { this.locked[1] = false; this.drawSel(); } try { HUD.toast(1, "PLAYER 2 CONTROLLER DISCONNECTED"); } catch (_) {} },
   lockPick(p) {
+    if (this.gameMode === "versus") { const r = ROSTER[this.cursor[p]]; this.locked[p] = true; AUDIO.sfx("confirm"); SHOW.lockFx(r.id, p); AUDIO.sfx("boom"); this.drawSel();
+      if (!this.locked[0] || !this.locked[1]) return; this._vsGo = true;
+      setTimeout(() => { this._vsGo = false; if (this.mode !== "select" || !this.locked[0] || !this.locked[1]) return; this.picks = [ROSTER[this.cursor[0]].id, ROSTER[this.cursor[1]].id]; this.tower = null;
+        this.startFight(TOWER_STAGES[(Math.random() * TOWER_STAGES.length) | 0]); }, 700); return; } // a random arena each time; REMATCH keeps it
     const r = ROSTER[this.cursor[0]]; this.locked[0] = true; AUDIO.sfx("confirm"); SHOW.lockFx(r.id); AUDIO.sfx("boom"); this.drawSel();
     setTimeout(() => { if (this.mode !== "select") return; this.picks = [r.id, null];
       if (this.gameMode === "training") { const o = ROSTER.filter((x) => x.id !== r.id); this.picks[1] = o[(Math.random() * o.length) | 0].id; this.tower = null; this.startFight("training"); }
@@ -6670,14 +6749,15 @@ const APP = {
   startFight(stage) {
     this.endGame(); SHOW.setVisible(false); this.screens(null); this.mode = "fight"; this.lastStage = stage;
     INTRO.show(false); SHOW.parts.clear(); const tr = this.gameMode === "training", D = DIFFS[this.diff ?? 1], boss = this.picks[1] === "phage", floor = this.tower ? this.tower.i : 0;
-    const c1 = new PlayerCtrl(), c2 = tr ? (this.dummy = new DummyCtrl()) : new AICtrl(Math.min(0.95, D.ai + floor * (this.diff ? 0.02 : 0) + (boss && this.diff ? 0.08 : 0)));
+    const vs = this.gameMode === "versus" && !this.storyFight; this.dummy = null;
+    const c1 = new PlayerCtrl(), c2 = vs ? new PlayerCtrl(() => PAD.held(1)) : tr ? (this.dummy = new DummyCtrl()) : new AICtrl(Math.min(0.95, D.ai + floor * (this.diff ? 0.02 : 0) + (boss && this.diff ? 0.08 : 0)));
     this.game = new Game(this.view, { p1: this.picks[0], p2: this.picks[1], c1, c2, stage });
-    this.game.dmgMul = tr ? [1, 1] : [D.you * (boss ? 0.85 : 1), D.cpu * (boss ? 1.2 : 1)];
+    this.game.dmgMul = tr || vs ? [1, 1] : [D.you * (boss ? 0.85 : 1), D.cpu * (boss ? 1.2 : 1)];
     if (tr) { this.game.training = true; this.game.timer = 99; }
     domainArt(this.picks[0]); domainArt(this.picks[1]);
     HUD.setup(this.game); HUD.show(true); $id("announce").innerHTML = "";
     sideCards([{ id: this.picks[0], slot: 0 }]);
-    $id("sideMode").textContent = tr ? "TRAINING" : !this.tower ? "STORY" : `TOWER ${floor + 1}/${this.tower.list.length} \u00b7 ${D.name}`; this.acc = 0; this.setMusic("fight");
+    $id("sideMode").textContent = tr ? "TRAINING" : vs ? "VERSUS" : !this.tower ? "STORY" : `TOWER ${floor + 1}/${this.tower.list.length} \u00b7 ${D.name}`; this.acc = 0; this.setMusic("fight");
   },
   endGame() { if (this.game) { this.game.dispose(); this.game = null; } $id("announce").innerHTML = ""; $id("pops").innerHTML = ""; this.view && (this.view.impact = 0); },
   pause(on) { if (this.mode !== "fight" && this.mode !== "paused") return; $id("movesOv").hidden = true; this.mode = on ? "paused" : "fight"; this.screens(on ? "pause" : null); $id("dumMode").textContent = this.dummy ? this.dummy.mode.toUpperCase() : "\u2014"; $id("pauseList").querySelector('[data-p="dummy"]').hidden = this.gameMode !== "training"; $id("pauseList").querySelector('[data-p="select"]').hidden = !!this.storyFight; { const mb = $id("pauseList").querySelector('[data-p="menu"]'); if (mb) { mb.dataset.t = mb.dataset.t || mb.textContent; mb.textContent = this.storyFight ? "SAVE & STORY MAP" : mb.dataset.t; } } if (on) this.menuSel("pauseList", 0); },
@@ -6685,7 +6765,8 @@ const APP = {
   showResults() {
     const g = this.game, w = g.f[g.result.winner], won = g.result.winner === 0, T = this.tower;
     this.mode = "results"; this.screens("results"); $id("resT").style.color = w.info.hex; let btns = "";
-    if (!T) { $id("resT").textContent = won ? "VICTORY!" : "DEFEAT"; $id("resP").textContent = `${w.info.name} wins. ${MOVES[w.id].fact}`; btns = `<button class="mbtn" data-r="again">REMATCH</button>`; $id("towerRow").innerHTML = ""; }
+    if (this.gameMode === "versus") { $id("resT").textContent = `PLAYER ${g.result.winner + 1} WINS!`; $id("resP").textContent = `${w.info.name} wins. ${MOVES[w.id].fact}`; btns = `<button class="mbtn" data-r="again">REMATCH</button>`; $id("towerRow").innerHTML = ""; }
+    else if (!T) { $id("resT").textContent = won ? "VICTORY!" : "DEFEAT"; $id("resP").textContent = `${w.info.name} wins. ${MOVES[w.id].fact}`; btns = `<button class="mbtn" data-r="again">REMATCH</button>`; $id("towerRow").innerHTML = ""; }
     else {
       const last = T.i === T.list.length - 1; const done = won ? T.i + 1 : T.i;
       $id("towerRow").innerHTML = T.list.map((id, i) => `<i class="${i < done ? "beat" : i === done ? "next" : ""}${id === "phage" ? " boss" : ""}" style="--c:${BYID[id].hex};background-image:url(${PORTRAITS[id]})"></i>`).join("");
@@ -6697,7 +6778,7 @@ const APP = {
   },
   resGo(r) { AUDIO.sfx("confirm"); if (r === "next") { this.tower.i++; this.picks[1] = this.tower.list[this.tower.i]; return this.startFight(towerStage(this.tower.i, this.picks[1])); } if (r === "again") return this.startFight(this.lastStage); if (r === "select") return this.toSelect(); this.toTitle(); },
   /* ---------- keyboard navigation for menus ---------- */
-  selHintText() { $id("selHint").textContent = typeof PAD !== "undefined" && PAD.active ? "STICK OR D-PAD TO VIEW \u00b7 A TO LOCK IN \u00b7 B: BACK" : TOUCH ? "TAP A RANGER TO VIEW \u00b7 TAP AGAIN TO LOCK IN" : "CLICK OR ARROWS TO VIEW \u00b7 CLICK AGAIN, ENTER OR Z TO LOCK IN \u00b7 ESC: BACK"; },
+  selHintText() { if (this.gameMode === "versus") { $id("selHint").textContent = "EACH PLAYER: STICK TO VIEW \u00b7 A TO LOCK IN \u00b7 B TO CHANGE"; return; } $id("selHint").textContent = typeof PAD !== "undefined" && PAD.active ? "STICK OR D-PAD TO VIEW \u00b7 A TO LOCK IN \u00b7 B: BACK" : TOUCH ? "TAP A RANGER TO VIEW \u00b7 TAP AGAIN TO LOCK IN" : "CLICK OR ARROWS TO VIEW \u00b7 CLICK AGAIN, ENTER OR Z TO LOCK IN \u00b7 ESC: BACK"; },
   key(e) {
     // Edge on Xbox (and some TV browsers) report controller presses as their own key names; outside fights treat them as menu keys
     const GP = { GamepadA: "Enter", GamepadB: "Escape", GamepadMenu: "Enter", GamepadView: "Escape", GamepadDPadUp: "ArrowUp", GamepadDPadDown: "ArrowDown", GamepadDPadLeft: "ArrowLeft", GamepadDPadRight: "ArrowRight",
@@ -6716,11 +6797,12 @@ const APP = {
     if (this.mode === "paused" && (back || c === "KeyP")) return this.pause(false);
     if (["title", "settings", "paused", "results", "diff"].includes(this.mode)) {
       if (up || dn) { this.menuSel(this.menuList, this.sel + (dn ? 1 : -1)); AUDIO.sfx("move"); e.preventDefault(); }
-      else if (ok && !e.repeat) { const b = $id(this.menuList).querySelectorAll(".mbtn")[this.sel]; if (b) b.click(); e.preventDefault(); }
+      else if (ok && !e.repeat) { const b = $id(this.menuList).querySelectorAll(".mbtn:not([hidden])")[this.sel]; if (b) b.click(); e.preventDefault(); }
       else if (back && this.mode === "settings") this.toTitle(); else if (back && this.mode === "diff") this.toSelect(); else if (back && this.mode === "title") this.toPress();
       return;
     }
     if (this.mode === "select") {
+      if (back && this.gameMode === "versus" && this.locked[0] && !this._vsGo) { this.locked[0] = false; AUDIO.sfx("select"); this.drawSel(); return; }
       if (back) return this.toTitle();
       if ((lf || rt || up || dn) && !this.locked[0]) { let i = this.cursor[0]; const col = i % 7, row = Math.floor(i / 7); if (lf) i = row * 7 + ((col + 6) % 7); if (rt) i = row * 7 + ((col + 1) % 7); if (up || dn) i = ((row + 1) % 2) * 7 + col; this.cursor[0] = i; AUDIO.sfx("move"); this.drawSel(); e.preventDefault(); }
       if (ok && !e.repeat && !this.locked[0]) this.lockPick(0);

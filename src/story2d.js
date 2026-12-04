@@ -276,15 +276,17 @@ const SM = {
     g.startCine(a, b); this.narrate(g, ch);
   },
   narrate(g, ch) {
-    const c = g.cine; if (!c) return; const steps = ch.mega.steps, box = this.el("smNarr"), dur = c.D ? c.D.dur : 4.6;
-    const step0 = c.step.bind(c); let k = -1, hold = false, t = 0, total = dur || 6;
-    const show = (i) => { box.hidden = false; this.el("smNarrN").textContent = ch.mega.name.toUpperCase() + `  ${i + 1}/${steps.length}`; this.el("smNarrT").textContent = steps[i]; this.el("smNarrMore").hidden = false; hold = true; AUDIO.sfx("select"); };
-    this.narrNext = () => { if (hold) { hold = false; this.el("smNarrMore").hidden = true; } };
-    c.step = (dt) => { if (hold) return false; const pt = t; t += dt * 0.5; for (let i = 0; i < steps.length; i++) { const at = total * (0.12 + 0.3 * i); if (pt < at && t >= at && i > k) { k = i; show(i); } }
-      const done = step0(dt * 0.5); if (done) { box.hidden = true; this.narrNext = null; } return done; };
+    // the science comes first, as a pop-up over the frozen opening frame; once it's closed the slowed megaform plays straight through
+    const c = g.cine; if (!c) return; const steps = ch.mega.steps, box = this.el("smNarr"), list = this.el("smNarrL");
+    const step0 = c.step.bind(c); let hold = true;
+    this.el("smNarrN").textContent = "MEGAFORM · " + ch.mega.name.toUpperCase(); this.el("smNarrT").textContent = "The science behind the move:";
+    list.innerHTML = steps.map((x) => `<li>${smEsc(x)}</li>`).join(""); list.hidden = false;
+    box.classList.add("pop"); box.hidden = false; this.el("smNarrMore").hidden = false; AUDIO.sfx("select");
+    this.narrNext = () => { if (!hold) return; hold = false; box.hidden = true; box.classList.remove("pop"); list.hidden = true; this.el("smNarrMore").hidden = true; AUDIO.sfx("confirm"); };
+    c.step = (dt) => { if (hold) return false; const done = step0(dt * 0.5); if (done) { box.hidden = true; this.narrNext = null; } return done; };
   },
   // the app hands every finished story fight here instead of the normal results screen
-  fightOver(won) { const F = APP.storyFight; if (!F) return; APP.storyFight = null; APP.mode = "story"; HUD.show(false); this.el("smNarr").hidden = true; this.narrNext = null;
+  fightOver(won) { const F = APP.storyFight; if (!F) return; APP.storyFight = null; APP.mode = "story"; HUD.show(false); this.el("smNarr").hidden = true; this.el("smNarr").classList.remove("pop"); this.narrNext = null;
     setTimeout(() => { APP.endGame(); F.res(won); }, 300); },
   quitFight() { const F = APP.storyFight; if (!F) return; APP.storyFight = null; APP.mode = "story"; HUD.show(false); this.el("smNarr").hidden = true; APP.endGame(); F.res("quit"); },
 

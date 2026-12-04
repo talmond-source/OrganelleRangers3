@@ -259,7 +259,7 @@ class Game {
   }
   comboShow(att, n) { if (n >= 2) HUD.combo(att.slot, n); }
   spawn(p) { p.t = 0; p.dead = false; this.proj.push(p); return p; }
-  zone(z) { z.op = z.op || 0.6; z.max = z.life; this.zones.push(z); return z; }
+  zone(z) { z.op = z.op || 0.6; z.max = z.life; z.seed = Math.random() * 97; this.zones.push(z); return z; }
   ko(def) {
     this.koPending = def; if (this.phase === "cine") return;
     this.phase = "ko"; this.pt = 0; this.slow = 0.25; def.set("ko"); def.y = Math.max(def.y, 0.01); def.vy = 7; def.vx = -def.face * 4;
@@ -347,15 +347,113 @@ class Game {
   }
   draw(dt) {
     const g = this.view.x;
-    for (const z of this.zones) { const a = z.op * Math.min(1, z.life / 30), x = VIEW.sx(z.x), w = z.w * VIEW.S, y = FLOOR_Y + 2;
+    for (const z of this.zones) { if (z.look) { drawPuddle(g, z, this.time, false); continue; } const a = z.op * Math.min(1, z.life / 30), x = VIEW.sx(z.x), w = z.w * VIEW.S, y = FLOOR_Y + 2;
       g.save(); g.globalAlpha = a; const gr = g.createRadialGradient(x, y, 2, x, y, w); gr.addColorStop(0, z.color); gr.addColorStop(1, rgba(z.color, 0)); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, w, w * 0.16, 0, 0, TAU); g.fill();
       g.globalAlpha = a * 0.8; g.strokeStyle = lighten(z.color, 0.4); g.lineWidth = 2; for (let i = 0; i < 3; i++) { const ph = ((this.time * 0.8 + i / 3) % 1); g.beginPath(); g.ellipse(x, y, w * ph, w * 0.16 * ph, 0, 0, TAU); g.stroke(); } g.restore(); }
     const order = [...this.f].sort((p, q) => (p.state === "attack") - (q.state === "attack"));
     for (const f of order) f.draw(g);
+    for (const z of this.zones) if (z.look) drawPuddle(g, z, this.time, true); // the near edge of the liquid, over the fighters' feet
     for (const p of this.proj) if (p.mesh) p.mesh.draw(g, p.drawX ?? p.x, (p.drawY ?? p.y) + (p.dy || 0));
     this.parts.draw(g);
     if (this.phase === "cine" && this.cine && this.cine.draw) this.cine.draw(g, dt);
   }
+}
+
+/* ---------- liquid floor effects: cytoplasmic streaming, the lysosome's acid pit, the smooth ER's lipid slick, the CytoCurrents whirlpool.
+   front = the pass drawn after the fighters, so feet standing in the liquid look submerged ---------- */
+function hz(n) { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); }
+function drawPuddle(g, z, t, front) {
+  const age = (z.max - z.life) / 60, fade = Math.min(1, z.life / 30), grow = smooth(clamp(age / 0.35)), s = VIEW.S / 112, sd = z.seed || 0;
+  const x = VIEW.sx(z.x), y = FLOOR_Y, d = z.dir || 1;
+  g.save(); g.globalAlpha = fade;
+  if (z.look === "stream") {
+    const W = z.w * VIEW.S * (0.15 + 0.85 * grow), k = TAU / (118 * s), v = 170 * s, L = x - W, R = x + W, step = 4;
+    const env = (xx) => { const u = (xx - x) / W; return Math.pow(Math.max(0, 1 - u * u * u * u), 0.6); };
+    const wave = (xx, kk, off) => { const m = d * kk * (xx - d * v * t) / TAU + off, p = m - Math.floor(m); return p < 0.7 ? smooth(p / 0.7) : 1 - smooth((p - 0.7) / 0.3); }; // long back, steep front face
+    const top = (xx, amp, kk, off) => y - (4 + amp * env(xx) * wave(xx, kk, off)) * s;
+    const body = (amp, kk, off, depth) => { g.beginPath(); g.moveTo(L, y); for (let xx = L; xx <= R; xx += step) g.lineTo(xx, top(xx, amp, kk, off)); for (let xx = R; xx >= L; xx -= step) g.lineTo(xx, y + depth * s * env(xx)); g.closePath(); };
+    if (!front) {
+      // the far, slower swell
+      body(15, k * 0.6, 0.45, 2); g.fillStyle = "rgba(40,110,215,.45)"; g.fill();
+      // the main sheet of cytosol
+      body(24, k, 0, 9); const gr = g.createLinearGradient(0, y - 28 * s, 0, y + 9 * s); gr.addColorStop(0, "rgba(140,205,255,.82)"); gr.addColorStop(0.5, "rgba(60,140,235,.7)"); gr.addColorStop(1, "rgba(25,70,170,.55)"); g.fillStyle = gr; g.fill();
+      g.strokeStyle = "rgba(205,236,255,.9)"; g.lineWidth = 2 * s; g.beginPath(); for (let xx = L; xx <= R; xx += step) { const yy = top(xx, 24, k, 0); xx === L ? g.moveTo(xx, yy) : g.lineTo(xx, yy); } g.stroke();
+      // flow lines inside the sheet, faster than the waves
+      g.strokeStyle = "rgba(220,242,255,.55)"; g.lineWidth = 1.5 * s;
+      for (let i = 0; i < 26; i++) { const span = 2 * W, px = L + ((hz(i + sd) * span + d * v * 1.5 * t) % span + span) % span, e = env(px); if (e < 0.2) continue; const py = y - 1 * s + hz(i * 7 + sd) * 7 * s; g.globalAlpha = fade * e; g.beginPath(); g.moveTo(px, py); g.lineTo(px - d * (8 + 10 * hz(i * 3)) * s, py); g.stroke(); }
+      // cargo carried by the current: vesicles and ribosomes bobbing along
+      for (let i = 0; i < 7; i++) { const span = 2 * W, px = L + ((hz(i * 11 + sd) * span + d * v * 0.9 * t) % span + span) % span, e = env(px); if (e < 0.25) continue; const py = top(px, 24, k, 0) + 5 * s, r = (i % 3 ? 2.6 : 4.2) * s;
+        g.globalAlpha = fade * e; g.fillStyle = i % 3 ? "#ffb0d0" : "#ffe08a"; g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill(); g.strokeStyle = "rgba(20,40,90,.7)"; g.lineWidth = 1; g.stroke(); }
+      g.globalAlpha = fade;
+    } else {
+      body(24, k, 0, 9); g.fillStyle = "rgba(90,165,245,.33)"; g.fill();
+      // curling crests travelling with the flow
+      const mA = d * k * (L - d * v * t) / TAU, mB = d * k * (R - d * v * t) / TAU;
+      for (let n = Math.floor(Math.min(mA, mB)) - 1; n <= Math.ceil(Math.max(mA, mB)) + 1; n++) { const cx = d * (n + 0.7) * TAU / k + d * v * t; if (cx < L || cx > R) continue; const e = env(cx); if (e < 0.3) continue; const cy = top(cx, 24, k, 0), a = 7 * s * e;
+        // a white lip curling over the steep front face, with foam trailing down the back
+        g.strokeStyle = "rgba(245,252,255,.95)"; g.lineWidth = 2.6 * s; g.lineCap = "round"; g.beginPath(); g.moveTo(cx - d * 16 * s, cy + 5 * s); g.quadraticCurveTo(cx - d * 4 * s, cy - a, cx + d * 6 * s, cy - a * 0.6); g.quadraticCurveTo(cx + d * 12 * s, cy - a * 0.2, cx + d * 9 * s, cy + 5 * s); g.stroke();
+        g.fillStyle = "rgba(245,252,255,.9)"; for (let j = 1; j <= 4; j++) { g.beginPath(); g.arc(cx - d * (10 + j * 8) * s, cy + (5 + j * 2.4 + (j % 2) * 1.5) * s, Math.max(0.7, (2 - j * 0.35)) * s, 0, TAU); g.fill(); }
+        g.beginPath(); g.arc(cx + d * 13 * s, cy - a * 0.2, 1.4 * s, 0, TAU); g.fill(); }
+    }
+  } else if (z.look === "acid") {
+    const R = z.w * VIEW.S * grow, ry = Math.max(2, R * 0.2), cy = y + 3 * s;
+    const blob = (rx, ryy, cyy, wob) => { g.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, f = 1 + wob * (0.6 * Math.sin(a * 5 + sd) + 0.4 * Math.sin(a * 11 + sd * 2)); const px = x + Math.cos(a) * rx * f, py = cyy + Math.sin(a) * ryy * f; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); };
+    if (!front) {
+      // scorched, eaten-away rim and the pit's far inner wall
+      blob(R + 9 * s, ry + 4 * s, cy, 0.05); g.fillStyle = "rgba(28,36,10,.92)"; g.fill();
+      blob(R, ry, cy, 0.03); const wall = g.createLinearGradient(0, cy - ry, 0, cy + ry); wall.addColorStop(0, "#142006"); wall.addColorStop(0.45, "#2c4a0c"); wall.addColorStop(1, "#3d6a10"); g.fillStyle = wall; g.fill();
+      // the acid surface, sitting a little below the rim
+      const sy = cy + ry * 0.4, sr = R * 0.9, sry = ry * 0.6;
+      // glow off the acid
+      g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = fade * 0.18 * grow; const gl = g.createRadialGradient(x, sy, 0, x, sy - 10 * s, R * 1.1); gl.addColorStop(0, "rgba(170,255,60,.55)"); gl.addColorStop(1, "rgba(170,255,60,0)"); g.fillStyle = gl; g.beginPath(); g.ellipse(x, sy - 14 * s, R * 1.1, R * 0.45, 0, 0, TAU); g.fill(); g.restore();
+      g.beginPath(); g.ellipse(x, sy, sr, sry, 0, 0, TAU); const lq = g.createRadialGradient(x - sr * 0.15, sy - sry * 0.2, 2, x, sy, sr); lq.addColorStop(0, "#d6ff4c"); lq.addColorStop(0.5, "#86cc1c"); lq.addColorStop(1, "#356f0b"); g.fillStyle = lq; g.fill();
+      g.save(); g.clip();
+      // sheen drifting over the surface, and ripple rings
+      g.globalAlpha = fade * 0.35; g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(x + Math.sin(t * 0.9 + sd) * sr * 0.35, sy - sry * 0.35, sr * 0.28, sry * 0.18, 0, 0, TAU); g.fill();
+      g.strokeStyle = "rgba(240,255,170,.7)"; g.lineWidth = 1.2 * s;
+      for (let i = 0; i < 3; i++) { const pp = (t * 0.7 + i / 3 + sd) % 1, c = Math.floor(t * 0.7 + i / 3 + sd), u = hz(c * 13 + i) * 1.4 - 0.7, v = hz(c * 7 + i) * 1.2 - 0.6; g.globalAlpha = fade * (1 - pp) * 0.8; g.beginPath(); g.ellipse(x + u * sr, sy + v * sry, 4 * s + pp * 30 * s, (4 * s + pp * 30 * s) * 0.3, 0, 0, TAU); g.stroke(); }
+      g.restore(); g.globalAlpha = fade;
+      // bubbles: swell, then pop with a ring and flung droplets
+      for (let i = 0; i < 17; i++) { const P = 0.55 + hz(i + sd) * 0.8, ph = age / P + hz(i * 3 + sd), c = Math.floor(ph), tt = ph - c;
+        const u = hz(i * 5 + c * 17 + sd) * 2 - 1, v = hz(i * 9 + c * 23 + sd) * 1.6 - 0.8, bx = x + u * Math.abs(u) * sr * 0.8 * Math.sqrt(1 - v * v * 0.6), by = sy + v * sry * 0.75, rM = (5 + hz(i * 31 + c) * 9) * s * Math.min(1, R / (60 * s));
+        if (tt < 0.8) { const r = rM * Math.pow(tt / 0.8, 0.7); if (r < 0.6) continue;
+          g.fillStyle = "rgba(190,250,80,.82)"; g.beginPath(); g.arc(bx, by - r * 0.55, r, 0, TAU); g.fill(); g.strokeStyle = "#2c5c08"; g.lineWidth = 1.1 * s; g.stroke();
+          g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.arc(bx - r * 0.35, by - r * 0.95, Math.max(0.8, r * 0.28), 0, TAU); g.fill(); }
+        else { const pp = (tt - 0.8) / 0.2; g.globalAlpha = fade * (1 - pp); g.strokeStyle = "#eaff9a"; g.lineWidth = 1.4 * s; g.beginPath(); g.ellipse(bx, by, rM * (1 + pp * 1.8), rM * (1 + pp * 1.8) * 0.32, 0, 0, TAU); g.stroke();
+          g.fillStyle = "#d8ff70"; for (let j = 0; j < 4; j++) { const a = (j + 0.5) / 4 * Math.PI + (hz(i + j) - 0.5) * 0.5, dx = Math.cos(a) * pp * 16 * s, dy = -(Math.sin(a) * 22 * s * pp - 26 * s * pp * pp); g.beginPath(); g.arc(bx + dx, by - rM * 0.4 + dy, 1.6 * s, 0, TAU); g.fill(); }
+          g.globalAlpha = fade; } }
+      // acrid fumes curling up off the pit
+      for (let i = 0; i < 6; i++) { const P = 1.8, ph = age / P + i / 6, tt = ph - Math.floor(ph), c = Math.floor(ph), u = hz(i * 4 + c * 5 + sd) * 1.4 - 0.7;
+        const fx = x + u * sr + Math.sin(tt * 6 + i) * 9 * s * tt, fy = sy - tt * 90 * s, r = (3 + tt * 7) * s; g.globalAlpha = fade * 0.7 * (1 - tt) * Math.min(1, tt * 5) * grow;
+        g.strokeStyle = "rgba(185,245,95,1)"; g.lineWidth = 2.5 * s; g.beginPath(); for (let j = 0; j <= 8; j++) { const q = j / 8, px = fx + Math.sin(q * 5 + t * 3 + i) * r, py = fy + 24 * s - q * 26 * s; j ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }
+    } else {
+      // near half of the acid over the feet, and the pit's front lip
+      const sy = cy + ry * 0.4, sr = R * 0.9, sry = ry * 0.6;
+      g.save(); g.beginPath(); g.rect(x - R - 20, sy - sry * 0.15, 2 * R + 40, sry + 20 * s); g.clip();
+      g.beginPath(); g.ellipse(x, sy, sr, sry, 0, 0, TAU); g.fillStyle = "rgba(150,220,50,.5)"; g.fill(); g.restore();
+      g.strokeStyle = "rgba(20,30,8,.95)"; g.lineWidth = 4 * s; g.beginPath(); g.ellipse(x, cy, R + 3 * s, ry + 1.5 * s, 0, 0.05, Math.PI - 0.05); g.stroke();
+      g.strokeStyle = "rgba(230,255,140,.55)"; g.lineWidth = 1.2 * s; g.beginPath(); g.ellipse(x, sy, sr, sry, 0, 0.15, Math.PI - 0.15); g.stroke();
+    }
+  } else if (z.look === "slick") {
+    const R = z.w * VIEW.S * grow, ry = Math.max(2, R * 0.15), cy = y + 2 * s;
+    if (!front) {
+      g.beginPath(); g.ellipse(x, cy, R, ry, 0, 0, TAU); const lg = g.createRadialGradient(x, cy, 1, x, cy, R); lg.addColorStop(0, "rgba(246,226,140,.85)"); lg.addColorStop(0.75, "rgba(226,190,90,.7)"); lg.addColorStop(1, "rgba(200,160,60,.0)"); g.fillStyle = lg; g.fill();
+      g.save(); g.clip(); g.lineWidth = 2.4 * s;
+      // oily rainbow film swirling on the surface
+      for (let i = 0; i < 4; i++) { const f = 0.25 + i * 0.2 + 0.05 * Math.sin(t * 1.3 + i * 2 + sd), hue = (t * 50 + i * 80 + sd * 10) % 360; g.strokeStyle = `hsla(${hue},95%,72%,.42)`; g.beginPath(); g.ellipse(x + Math.sin(t * 0.8 + i) * R * 0.12, cy, R * f, ry * f, 0, 0, TAU); g.stroke(); }
+      g.restore();
+      // lipid droplets beading on the slick
+      for (let i = 0; i < 7; i++) { const u = hz(i * 3 + sd) * 1.5 - 0.75, v = hz(i * 5 + sd) * 1.2 - 0.6, bx = x + u * R + Math.sin(t * 1.5 + i) * 3 * s, by = cy + v * ry, r = (2 + hz(i * 7) * 2.5) * s * grow;
+        g.fillStyle = "#ffe48a"; g.beginPath(); g.arc(bx, by - r * 0.4, r, 0, TAU); g.fill(); g.strokeStyle = "rgba(120,80,10,.7)"; g.lineWidth = 1; g.stroke(); g.fillStyle = "#fffbe6"; g.beginPath(); g.arc(bx - r * 0.35, by - r * 0.8, r * 0.3, 0, TAU); g.fill(); }
+      g.strokeStyle = "rgba(255,250,210,.7)"; g.lineWidth = 1.5 * s; g.beginPath(); g.ellipse(x, cy, R * 0.98, ry * 0.98, 0, Math.PI + 0.3, TAU - 0.3); g.stroke();
+    } else { g.save(); g.beginPath(); g.rect(x - R - 10, cy, 2 * R + 20, ry + 10); g.clip(); g.beginPath(); g.ellipse(x, cy, R, ry, 0, 0, TAU); g.fillStyle = "rgba(240,210,110,.35)"; g.fill(); g.restore(); }
+  } else if (z.look === "whirl") {
+    if (!front) { const R = z.w * VIEW.S * (0.4 + 0.6 * grow) * 1.3, cy = y + 2 * s, q = 0.3;
+      g.beginPath(); g.ellipse(x, cy, R, R * q, 0, 0, TAU); const wg = g.createRadialGradient(x, cy, 0, x, cy, R); wg.addColorStop(0, "rgba(6,20,60,.95)"); wg.addColorStop(0.35, "rgba(25,80,190,.85)"); wg.addColorStop(1, "rgba(60,140,235,0)"); g.fillStyle = wg; g.fill();
+      for (let j = 0; j < 4; j++) { g.strokeStyle = j % 2 ? "rgba(150,210,255,.85)" : "rgba(235,248,255,.9)"; g.lineWidth = 2 * s; g.beginPath();
+        for (let i = 0; i <= 30; i++) { const f = i / 30, a = j * TAU / 4 + f * TAU * 1.1 - t * 9, r = R * (0.08 + 0.92 * f); const px = x + Math.cos(a) * r, py = cy + Math.sin(a) * r * q; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); } }
+  }
+  g.restore();
 }
 
 /* ---------- CPU opponent ---------- */

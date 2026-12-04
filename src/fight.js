@@ -252,6 +252,7 @@ class Game {
     this.sfx(mv.sfx || "hit"); def.flash = 0.08; def.lowHit = mv.level === "low";
     if (typeof PAD !== "undefined") { const ms = dmg >= 10 ? 200 : 90, hard = dmg >= 10 ? 0.9 : 0.5, soft = dmg >= 10 ? 0.35 : 0.15;
       if (typeof APP !== "undefined" && APP.gameMode === "versus") { PAD.rumble(hard, ms, def.slot); PAD.rumble(soft, ms, 1 - def.slot); } // each controller buzzes for its own Ranger
+      else if (typeof APP !== "undefined" && APP.gameMode === "link" && typeof NET !== "undefined") PAD.rumble(def.slot === NET.slot ? hard : soft, ms); // linked phones: your own Ranger
       else PAD.rumble(def.slot === 0 ? hard : soft, ms); }
     if (this.phase !== "fight") return "hit";
     if (mv.launch || !def.grounded) { def.tripped = false; def.set("air"); def.vx = dir * (mv.launch ? mv.launch[0] : 2.5); def.vy = mv.launch ? mv.launch[1] : 6.5; def.y = Math.max(def.y, 0.01); }

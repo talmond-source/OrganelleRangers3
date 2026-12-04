@@ -70,7 +70,7 @@ if os.path.isdir('art/quiz'):
     for f in sorted(os.listdir('art/quiz')):
         if f.endswith('.png'): quiz[f[:-4]] = put('quiz', f[:-4], webp(Image.open('art/quiz/' + f).convert('RGB'), quality=86, method=6), 'webp')
 data_js = 'const QUIZ_ART = %s;\n' % json.dumps(quiz) + 'const MUSIC_SRC = %s;\n' % json.dumps(music_src) + 'const SPRITE_DATA = %s;\nconst SPRITE_META = %s;\nconst STAGE_DATA = %s;\nconst MEGA_DATA = %s;\nconst DOMAIN_DATA = %s;\nconst DOMAIN_META = %s;\nconst INTRO_DATA = %s;\nconst INTRO_META = %s;\nconst STORY_DATA = %s;\n' % (json.dumps(sprites), json.dumps(meta), json.dumps(stages), json.dumps(megas), json.dumps(domains), open('domain/meta.json').read(), json.dumps(intro), open('intro/meta.json').read(), json.dumps(story))
-js = "\n".join(open(f).read() for f in ['data.js'] + ([] if STUDENT else ['native.js']) + ['diagrams.js', 'molecules.js', 'core2d.js', 'pose.js', 'fx.js', 'audio.js', 'music.js', 'fight.js', 'gamepad.js', 'kits.js', 'kits2.js', 'megas2d.js', 'domains2d.js', 'intro2d.js', 'title2d.js', 'story.js', 'story2d.js', 'app.js'])
+js = "\n".join(open(f).read() for f in ['data.js'] + ([] if STUDENT else ['native.js']) + ['diagrams.js', 'molecules.js', 'core2d.js', 'pose.js', 'fx.js', 'audio.js', 'music.js', 'fight.js', 'gamepad.js'] + ([] if STUDENT else ['net.js']) + [ 'kits.js', 'kits2.js', 'megas2d.js', 'domains2d.js', 'intro2d.js', 'title2d.js', 'story.js', 'story2d.js', 'app.js'])
 js += '\nAPP.init();\n'
 def esc(s):
     out = []

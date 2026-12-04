@@ -240,7 +240,9 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
 
 .pill{font-family:var(--px);font-size:8px;letter-spacing:.1em;color:#cfc8e6;background:#2b2644;border:2px solid #4a4370;border-radius:999px;padding:9px 16px;touch-action:none}
 /* a controller is in use on a phone or iPad (Single Player or two-controller Versus, e.g. mirrored to a classroom display): no on-screen pad, the picture alone, centred */
-.pcard .mvh{grid-column:1/-1;font-family:var(--px);font-size:8px;letter-spacing:.12em;color:var(--c);margin-top:2px} .pcard .gpb{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .35em;border-radius:999px;background:#2b2644;border:1px solid #4a4370;color:#fff;font-size:10px;font-weight:800} .mbtn[hidden]{display:none!important} #mainList:has(#vsBtn:not([hidden])){gap:.3cqw} #mainList:has(#vsBtn:not([hidden])) .mbtn{padding-top:.48cqw;padding-bottom:.48cqw}  #title:has(#vsBtn:not([hidden])) .logo2.small{margin-top:-19cqw}  
+.pcard .mvh{grid-column:1/-1;font-family:var(--px);font-size:8px;letter-spacing:.12em;color:var(--c);margin-top:2px} .pcard .gpb{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .35em;border-radius:999px;background:#2b2644;border:1px solid #4a4370;color:#fff;font-size:10px;font-weight:800} .mbtn[hidden]{display:none!important} #linkP{margin:.9cqw auto 0;max-width:46cqw;font-size:1.25cqw;line-height:1.45;color:var(--mute)} #link .roomcode{color:var(--gold);letter-spacing:.18em}
+#netWait{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:30;padding:.8cqw 1.6cqw;border-radius:999px;background:rgba(8,6,16,.82);border:1px solid #4a4370;color:#fff;font:700 1.3cqw/1 var(--px,monospace);letter-spacing:.08em;pointer-events:none}
+ #mainList:has(#vsBtn:not([hidden])){gap:.3cqw} #mainList:has(#vsBtn:not([hidden])) .mbtn{padding-top:.48cqw;padding-bottom:.48cqw}  #title:has(#vsBtn:not([hidden])) .logo2.small{margin-top:-19cqw}  
 /* phone held sideways: screen fills the display, pad floats over the corners */
 @media (orientation:landscape){
   
@@ -465,7 +467,7 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
         <div class="logo2 small"><div class="lgw"><img class="lg" alt="Organelle Rangers"><i class="shine"></i></div></div>
         <div class="mlist" id="mainList">
           <button class="mbtn" data-go="story"><b>STORY MODE</b><small>"Hijacked": save the cell, chapter by chapter</small></button>
-          <button class="mbtn" data-go="arcade"><b>SINGLE PLAYER</b><small>Climb the tower. Stop the Phage.</small></button><button class="mbtn" data-go="versus" id="vsBtn" hidden><b>VERSUS</b><small>Two controllers, one screen.</small></button>
+          <button class="mbtn" data-go="arcade"><b>SINGLE PLAYER</b><small>Climb the tower. Stop the Phage.</small></button><button class="mbtn" data-go="multi" id="vsBtn" hidden><b>MULTIPLAYER</b><small>Two controllers, or two phones nearby</small></button>
           <button class="mbtn" data-go="training"><b>TRAINING</b><small>Practice with a full Megaform meter</small></button>
           <button class="mbtn" data-go="settings"><b>SETTINGS</b><small>Sound and screen filters</small></button>
         </div>
@@ -481,6 +483,18 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
           </div><p class="towernote">6 rangers stand between you and the final boss.</p></div>
       </div>
       <!-- settings -->
+      <div class="menu" id="multi" hidden>
+        <div class="card"><h2>MULTIPLAYER</h2>
+          <div class="mlist" id="multiList" style="margin:1cqw auto 0">
+            <button class="mbtn" data-m="versus"><b>TWO CONTROLLERS</b><small>One screen, two Bluetooth controllers</small></button>
+            <button class="mbtn" data-m="link"><b>NEARBY PHONE</b><small>Two iPhones or iPads, linked by Bluetooth</small></button>
+            <button class="mbtn" data-m="back">BACK</button>
+          </div></div>
+      </div>
+      <div class="menu" id="link" hidden>
+        <div class="card"><h2 id="linkT">NEARBY PHONE</h2><p id="linkP"></p>
+          <div class="mlist" id="linkList" style="margin:1cqw auto 0"></div></div>
+      </div>
       <div class="menu" id="settings" hidden>
         <div class="card"><h2>SETTINGS</h2>
           <div class="mlist" id="setList" style="margin:1cqw auto 0">
@@ -506,7 +520,8 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
       </div>
       <!-- pause -->
       <div class="menu res" id="pause" hidden><div class="card"><h2>PAUSED</h2><div class="mlist" id="pauseList" style="margin:0 auto"><button class="mbtn" data-p="resume">RESUME</button><button class="mbtn" data-p="dummy">TRAINING DUMMY: <small id="dumMode"></small></button><button class="mbtn" data-p="moves">MOVE LIST</button><button class="mbtn" data-p="select">CHARACTER SELECT</button><button class="mbtn" data-p="menu">MAIN MENU</button></div></div></div>
-      <div id="buildTag">v34</div>
+      <div id="buildTag">v35</div>
+      <div id="netWait" hidden>WAITING FOR THE OTHER PHONE…</div>
       <!-- story mode ("Hijacked"): story2d.js -->
       <div id="story" hidden>
         <button id="smQuit" hidden>☰ SAVE &amp; STORY MAP <small>ESC</small></button>
@@ -2630,6 +2645,7 @@ class Game {
     this.sfx(mv.sfx || "hit"); def.flash = 0.08; def.lowHit = mv.level === "low";
     if (typeof PAD !== "undefined") { const ms = dmg >= 10 ? 200 : 90, hard = dmg >= 10 ? 0.9 : 0.5, soft = dmg >= 10 ? 0.35 : 0.15;
       if (typeof APP !== "undefined" && APP.gameMode === "versus") { PAD.rumble(hard, ms, def.slot); PAD.rumble(soft, ms, 1 - def.slot); } // each controller buzzes for its own Ranger
+      else if (typeof APP !== "undefined" && APP.gameMode === "link" && typeof NET !== "undefined") PAD.rumble(def.slot === NET.slot ? hard : soft, ms); // linked phones: your own Ranger
       else PAD.rumble(def.slot === 0 ? hard : soft, ms); }
     if (this.phase !== "fight") return "hit";
     if (mv.launch || !def.grounded) { def.tripped = false; def.set("air"); def.vx = dir * (mv.launch ? mv.launch[0] : 2.5); def.vy = mv.launch ? mv.launch[1] : 6.5; def.y = Math.max(def.y, 0.01); }
@@ -3106,7 +3122,7 @@ KITS.ribosome = {
       if (!me.codon) { me.vx = f >= 3 && f < 11 ? me.face * 6.5 : 0; if (f >= 8 && f < 13 && !me.hitDone) g.tryHit(me, this); return f >= 36; }
       me.vx = 0; def.x = me.x + me.face * 0.95; def.vx = 0;
       const hit = (i, final) => { const mv = { dmg: final ? 10 : 5, level: "unblockable", hs: 40, push: 0, sfx: final ? "heavy" : "jab", launch: final ? [4, 10] : null, special: true, big: final ? 1.6 : 1 };
-        g.resolve(me, def, mv, V3(def.x, 1.3 + Math.random() * 0.3, 0.3)); HUD.pop(def, CODONS[i], i === 3 ? "#ffffff" : me.info.hex); if (final) g.view.shake = 0.3; };
+        g.resolve(me, def, mv, V3(def.x, 1.3 + (i % 3) * 0.12, 0.3)); HUD.pop(def, CODONS[i], i === 3 ? "#ffffff" : me.info.hex); if (final) g.view.shake = 0.3; };
       if (f === 24) hit(1); if (f === 38) hit(2); if (f === 54) hit(3, true);
       return f >= 76;
     },
@@ -6727,7 +6743,7 @@ const APP = {
   },
   applySettings() { if ($id("sMusic")) $id("sMusic").textContent = AUDIO.musicStatus(); $id("screen").classList.toggle("pixel", SET.pixel); $id("scan").classList.toggle("on", SET.scan); AUDIO.on = SET.sound; if (!SET.sound) AUDIO.stopMusic();
     $id("sSound").textContent = SET.sound ? "ON" : "OFF"; $id("sPixel").textContent = SET.pixel ? "ON" : "OFF"; $id("sScan").textContent = SET.scan ? "ON" : "OFF"; },
-  screens(name) { ["title", "settings", "sel", "diff", "press", "pause", "results"].forEach((s) => ($id(s).hidden = s !== name)); },
+  screens(name) { ["title", "settings", "multi", "link", "sel", "diff", "press", "pause", "results"].forEach((s) => ($id(s).hidden = s !== name)); },
   setMusic(kind) { if (SET.sound && AUDIO.music && AUDIO.music.kind === "track") return AUDIO.trackLevel(kind); AUDIO.stopMusic(); if (SET.sound && AUDIO.ctx) AUDIO.startMusic(kind); },
   /* the intro is a pre-rendered movie (see body.html); the rangers finish loading while it plays */
   /* the story intro is drawn live (intro2d.js). A click-to-start gate comes first: browsers only allow sound after one */
@@ -6741,19 +6757,34 @@ const APP = {
   toMovie() { this.toIntro(); },
   toIntro() { this.endGame(); this.mode = "intro"; this.screens(null); HUD.show(false); SHOW.setVisible(false); INTRO.show(true); AUDIO.stopMusic(); document.body.classList.add("story"); INTRO.start(); $id("cards").innerHTML = ""; $id("sideMode").textContent = ""; $id("skipHint").hidden = false; },
   toPress() { const natural = this.mode === "intro" && INTRO.natural; this.mode = "press"; this.screens("press"); $id("skipHint").hidden = true; document.body.classList.remove("story"); INTRO.toLogo(); const l = $id("press").querySelector(".logo2"); l.classList.remove("in"); void l.offsetWidth; l.classList.add("in"); if (!natural) AUDIO.sfx("boom"); },
-  toTitle() { const fromFight = !!this.game; if (typeof SM !== "undefined") { SM.active = false; this.story = false; this.storyFight = null; $id("story").hidden = true; $id("smNarr").hidden = true; document.body.classList.remove("smui"); } this.endGame(); this.mode = "title"; this.screens("title"); HUD.show(false); SHOW.setVisible(false); INTRO.show(true); if (INTRO.phase !== "logo") INTRO.toLogo(); this.menuSel("mainList", 0); $id("sideMode").textContent = ""; $id("cards").innerHTML = ""; if (fromFight || !AUDIO.music) this.setMusic("menu"); },
+  toTitle() { const fromFight = !!this.game; if (typeof NET !== "undefined" && NET.on) NET.leave(); $id("netWait").hidden = true; if (typeof SM !== "undefined") { SM.active = false; this.story = false; this.storyFight = null; $id("story").hidden = true; $id("smNarr").hidden = true; document.body.classList.remove("smui"); } this.endGame(); this.mode = "title"; this.screens("title"); HUD.show(false); SHOW.setVisible(false); INTRO.show(true); if (INTRO.phase !== "logo") INTRO.toLogo(); this.menuSel("mainList", 0); $id("sideMode").textContent = ""; $id("cards").innerHTML = ""; if (fromFight || !AUDIO.music) this.setMusic("menu"); },
   menuSel(list, i) { const btns = [...$id(list).querySelectorAll(".mbtn:not([hidden])")]; this.sel = (i + btns.length) % btns.length; btns.forEach((b, k) => b.classList.toggle("sel", k === this.sel)); this.menuList = list; },
   bindMenus() {
     storyArt(); $id("story").addEventListener("click", (e) => SM.click(e)); $id("smNarr").addEventListener("click", () => SM.narrNext && SM.narrNext()); SM.narrHome(); matchMedia("(orientation: portrait)").addEventListener("change", () => SM.narrHome());
     $id("mainList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.mainGo(b.dataset.go); });
     { const vb = $id("vsBtn"); if (vb) vb.hidden = !VERSUS_OK; }
+    $id("multiList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.multiGo(b.dataset.m); });
+    $id("linkList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b && typeof NET !== "undefined") NET.go(b.dataset.l); });
     $id("setList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.setGo(b.dataset.set); });
     $id("pauseList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.pauseGo(b.dataset.p); });
     $id("resList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.resGo(b.dataset.r); });
     $id("diffList").addEventListener("click", (e) => { const b = e.target.closest(".mbtn"); if (b) this.diffGo(+b.dataset.d); });
     $id("press").addEventListener("click", () => this.mode === "press" && (AUDIO.sfx("confirm"), this.toTitle()));
   },
-  mainGo(go) { AUDIO.sfx("confirm"); if (go === "settings") { this.mode = "settings"; this.screens("settings"); $id("sMusic").textContent = AUDIO.musicStatus(); this.menuSel("setList", 0); return; } if (go === "intro") return this.toMovie(); if (go === "story") return SM.enter(); this.gameMode = go; this.toSelect(); },
+  mainGo(go) { AUDIO.sfx("confirm"); if (go === "settings") { this.mode = "settings"; this.screens("settings"); $id("sMusic").textContent = AUDIO.musicStatus(); this.menuSel("setList", 0); return; } if (go === "intro") return this.toMovie(); if (go === "story") return SM.enter(); if (go === "multi") return this.toMulti(); this.gameMode = go; this.toSelect(); },
+  /* ---------- Multiplayer (app only): two controllers on one screen, or two phones linked nearby (net.js) ---------- */
+  toMulti() { this.endGame(); this.mode = "multi"; this.screens("multi"); HUD.show(false); SHOW.setVisible(false); INTRO.show(true); const nb = $id("multiList").querySelector('[data-m="link"]'); if (nb) nb.hidden = typeof NET === "undefined" || !NET.available(); this.menuSel("multiList", 0); },
+  multiGo(k) { AUDIO.sfx("confirm"); if (k === "versus") { this.gameMode = "versus"; return this.toSelect(); } if (k === "link") return this.toLink(); this.toTitle(); },
+  toLink() { this.endGame(); this.gameMode = "link"; this.mode = "link"; this.screens("link"); HUD.show(false); SHOW.setVisible(false); INTRO.show(true); $id("netWait").hidden = true; this.sel = 0; NET.menu(); },
+  linkSelect() { this.gameMode = "link"; this.toSelect(); },
+  linkPick(i, l) { if (this.mode !== "select" || this.gameMode !== "link") { this._lp = [i, l]; return; } this.cursor[1] = i; this.locked[1] = !!l; this.drawSel(); this.linkMaybeStart(); },
+  linkMaybeStart() { if (!this.locked[0] || !this.locked[1] || NET.role !== "host") return; clearTimeout(this._ls);
+    this._ls = setTimeout(() => { if (this.mode === "select" && this.gameMode === "link" && this.locked[0] && this.locked[1]) NET.start(ROSTER[this.cursor[0]].id, ROSTER[this.cursor[1]].id); }, 700); },
+  linkStart(p, st) { this.gameMode = "link"; this.picks = p.slice(); this.tower = null; this.startFight(st); try { HUD.toast(NET.slot, "YOU"); } catch (_) {} },
+  linkPause(on) { if (on && this.mode === "fight") this.pause(true, true); else if (!on && this.mode === "paused") this.pause(false, true); },
+  linkReselect() { if (this.gameMode !== "link") return; if (["fight", "paused", "results", "select"].includes(this.mode)) this.toSelect(); },
+  linkWaitAgain(me, them) { $id("resP").textContent = me && !them ? "Waiting for the other phone to choose Rematch\u2026" : them && !me ? "The other phone wants a rematch!" : $id("resP").textContent; },
+  linkLost(msg) { this.storyFight = null; this.toLink(); },
   diffGo(d) { AUDIO.sfx("confirm"); this.diff = d; const me = this.picks[0]; const pool = ROSTER.filter((x) => x.ready && x.id !== me).map((x) => x.id).sort(() => Math.random() - 0.5).slice(0, TOWER_LEN); this.tower = { list: [...pool, "phage"], i: 0 }; this.picks[1] = this.tower.list[0]; this.startFight(towerStage(0)); },
   setGo(k) { AUDIO.sfx("select"); if (k === "back") return this.toTitle(); SET[k] = !SET[k]; saveSet(); this.applySettings(); if (k === "sound" && SET.sound) { AUDIO.init(); AUDIO.prime(); this.setMusic("menu"); } },
   /* ---------- select ---------- */
@@ -6761,15 +6792,17 @@ const APP = {
     $id("grid").addEventListener("click", (e) => { const t = e.target.closest(".tile"); if (!t) return; const p = !this.locked[0] ? 0 : this.gameMode === "versus" && !this.locked[1] ? 1 : -1; if (p < 0) return;
       const i = +t.dataset.i; if (this.cursor[p] !== i) { this.cursor[p] = i; AUDIO.sfx("move"); this.drawSel(); } else this.lockPick(p); }); },
   toSelect() { SHOW.parts.clear(); SHOW.t = 0; this.endGame(); this.mode = "select"; this.screens("sel"); HUD.show(false); INTRO.show(false); SHOW.setVisible(true); this.locked = [false, false]; this.cursor = [0, 1];
-    $id("sideMode").textContent = this.gameMode === "training" ? "TRAINING" : this.gameMode === "versus" ? "VERSUS" : "SINGLE PLAYER";
-    $id("sel").querySelector(".seltitle").textContent = this.gameMode === "versus" ? "PLAYER 1 VS PLAYER 2" : "SELECT YOUR RANGER"; this.drawSel(); },
+    $id("sideMode").textContent = this.gameMode === "training" ? "TRAINING" : this.gameMode === "versus" ? "VERSUS" : this.gameMode === "link" ? "NEARBY PHONE" : "SINGLE PLAYER";
+    $id("sel").querySelector(".seltitle").textContent = this.gameMode === "versus" ? "PLAYER 1 VS PLAYER 2" : this.gameMode === "link" ? "YOU VS THE OTHER PHONE" : "SELECT YOUR RANGER";
+    if (this.gameMode === "link" && this._lp) { this.cursor[1] = this._lp[0]; this.locked[1] = !!this._lp[1]; this._lp = null; } this.drawSel(); },
   drawSel() {
-    const vs = this.gameMode === "versus";
-    document.querySelectorAll(".tile").forEach((t, i) => { t.querySelectorAll(".cur").forEach((c) => c.remove()); if (this.cursor[0] === i) t.insertAdjacentHTML("beforeend", `<div class="cur p1"><b>${vs ? "P1" : "YOU"}</b></div>`); if (vs && this.cursor[1] === i) t.insertAdjacentHTML("beforeend", '<div class="cur p2"><b>P2</b></div>'); });
+    const lk = this.gameMode === "link", vs = this.gameMode === "versus" || lk;
+    document.querySelectorAll(".tile").forEach((t, i) => { t.querySelectorAll(".cur").forEach((c) => c.remove()); if (this.cursor[0] === i) t.insertAdjacentHTML("beforeend", `<div class="cur p1"><b>${vs && !lk ? "P1" : "YOU"}</b></div>`); if (vs && this.cursor[1] === i) t.insertAdjacentHTML("beforeend", `<div class="cur p2"><b>${lk ? "THEM" : "P2"}</b></div>`); });
     const a = ROSTER[this.cursor[0]], b = ROSTER[this.cursor[1]]; SHOW.picks = [a.id, vs ? b.id : null];
-    const el = $id("selN0"); el.style.setProperty("--c", a.hex); el.innerHTML = `${vs ? "P1 \u00b7 " : ""}${a.name.toUpperCase()}<small>${a.color.toUpperCase()} \u00b7 ${a.style.toUpperCase()}${this.locked[0] ? " \u00b7 READY" : ""}</small>`;
+    const el = $id("selN0"); el.style.setProperty("--c", a.hex); el.innerHTML = `${lk ? "YOU \u00b7 " : vs ? "P1 \u00b7 " : ""}${a.name.toUpperCase()}<small>${a.color.toUpperCase()} \u00b7 ${a.style.toUpperCase()}${this.locked[0] ? " \u00b7 READY" : ""}</small>`;
     const er = $id("selN1");
-    if (vs) { er.style.setProperty("--c", b.hex); er.innerHTML = PAD.p2() || this.locked[1] ? `P2 \u00b7 ${b.name.toUpperCase()}<small>${b.color.toUpperCase()} \u00b7 ${b.style.toUpperCase()}${this.locked[1] ? " \u00b7 READY" : ""}</small>` : `PLAYER 2<small>CONNECT A 2ND CONTROLLER \u00b7 PRESS A</small>`; }
+    if (lk) { er.style.setProperty("--c", b.hex); er.innerHTML = `THEM \u00b7 ${b.name.toUpperCase()}<small>${b.color.toUpperCase()} \u00b7 ${b.style.toUpperCase()}${this.locked[1] ? " \u00b7 READY" : " \u00b7 CHOOSING\u2026"}</small>`; NET.pick(this.cursor[0], this.locked[0]); }
+    else if (vs) { er.style.setProperty("--c", b.hex); er.innerHTML = PAD.p2() || this.locked[1] ? `P2 \u00b7 ${b.name.toUpperCase()}<small>${b.color.toUpperCase()} \u00b7 ${b.style.toUpperCase()}${this.locked[1] ? " \u00b7 READY" : ""}</small>` : `PLAYER 2<small>CONNECT A 2ND CONTROLLER \u00b7 PRESS A</small>`; }
     else { er.style.setProperty("--c", a.hex); er.innerHTML = `<small>MEGAFORM</small>${MOVES[a.id].ult.name.toUpperCase()}`; }
     this.selHintText();
     sideCards([{ id: a.id, slot: 0 }]);
@@ -6784,6 +6817,7 @@ const APP = {
   p2Joined() { if (typeof HUD !== "undefined" && HUD.toast) try { HUD.toast(1, "PLAYER 2 CONTROLLER READY"); } catch (_) {} AUDIO.sfx("confirm"); if (this.mode === "select") this.drawSel(); },
   p2Lost() { if (this.gameMode !== "versus") return; if (this.mode === "fight") this.pause(true); if (this.mode === "select") { this.locked[1] = false; this.drawSel(); } try { HUD.toast(1, "PLAYER 2 CONTROLLER DISCONNECTED"); } catch (_) {} },
   lockPick(p) {
+    if (this.gameMode === "link") { if (p !== 0) return; const r = ROSTER[this.cursor[0]]; this.locked[0] = true; AUDIO.sfx("confirm"); SHOW.lockFx(r.id, 0); AUDIO.sfx("boom"); this.drawSel(); this.linkMaybeStart(); return; }
     if (this.gameMode === "versus") { const r = ROSTER[this.cursor[p]]; this.locked[p] = true; AUDIO.sfx("confirm"); SHOW.lockFx(r.id, p); AUDIO.sfx("boom"); this.drawSel();
       if (!this.locked[0] || !this.locked[1]) return; this._vsGo = true;
       setTimeout(() => { this._vsGo = false; if (this.mode !== "select" || !this.locked[0] || !this.locked[1]) return; this.picks = [ROSTER[this.cursor[0]].id, ROSTER[this.cursor[1]].id]; this.tower = null;
@@ -6802,23 +6836,25 @@ const APP = {
   startFight(stage) {
     this.endGame(); SHOW.setVisible(false); this.screens(null); this.mode = "fight"; this.lastStage = stage;
     INTRO.show(false); SHOW.parts.clear(); const tr = this.gameMode === "training", D = DIFFS[this.diff ?? 1], boss = this.picks[1] === "phage", floor = this.tower ? this.tower.i : 0;
-    const vs = this.gameMode === "versus" && !this.storyFight; this.dummy = null;
-    const c1 = new PlayerCtrl(), c2 = vs ? new PlayerCtrl(() => PAD.held(1)) : tr ? (this.dummy = new DummyCtrl()) : new AICtrl(Math.min(0.95, D.ai + floor * (this.diff ? 0.02 : 0) + (boss && this.diff ? 0.08 : 0)));
+    const lk = this.gameMode === "link" && !this.storyFight && typeof NET !== "undefined", vs = (this.gameMode === "versus" && !this.storyFight) || lk; this.dummy = null;
+    const c1 = lk ? new PlayerCtrl(() => NET.raw(0)) : new PlayerCtrl(), c2 = lk ? new PlayerCtrl(() => NET.raw(1)) : vs ? new PlayerCtrl(() => PAD.held(1)) : tr ? (this.dummy = new DummyCtrl()) : new AICtrl(Math.min(0.95, D.ai + floor * (this.diff ? 0.02 : 0) + (boss && this.diff ? 0.08 : 0)));
     this.game = new Game(this.view, { p1: this.picks[0], p2: this.picks[1], c1, c2, stage });
     this.game.dmgMul = tr || vs ? [1, 1] : [D.you * (boss ? 0.85 : 1), D.cpu * (boss ? 1.2 : 1)];
     if (tr) { this.game.training = true; this.game.timer = 99; }
     domainArt(this.picks[0]); domainArt(this.picks[1]);
     HUD.setup(this.game); HUD.show(true); $id("announce").innerHTML = "";
     sideCards([{ id: this.picks[0], slot: 0 }]);
-    $id("sideMode").textContent = tr ? "TRAINING" : vs ? "VERSUS" : !this.tower ? "STORY" : `TOWER ${floor + 1}/${this.tower.list.length} \u00b7 ${D.name}`; this.acc = 0; this.setMusic("fight");
+    $id("sideMode").textContent = tr ? "TRAINING" : lk ? "NEARBY PHONE" : vs ? "VERSUS" : !this.tower ? "STORY" : `TOWER ${floor + 1}/${this.tower.list.length} \u00b7 ${D.name}`; this.acc = 0; this.setMusic("fight");
   },
   endGame() { if (this.game) { this.game.dispose(); this.game = null; } $id("announce").innerHTML = ""; $id("pops").innerHTML = ""; this.view && (this.view.impact = 0); },
-  pause(on) { if (this.mode !== "fight" && this.mode !== "paused") return; $id("movesOv").hidden = true; this.mode = on ? "paused" : "fight"; this.screens(on ? "pause" : null); $id("dumMode").textContent = this.dummy ? this.dummy.mode.toUpperCase() : "\u2014"; $id("pauseList").querySelector('[data-p="dummy"]').hidden = this.gameMode !== "training"; $id("pauseList").querySelector('[data-p="select"]').hidden = !!this.storyFight; { const mb = $id("pauseList").querySelector('[data-p="menu"]'); if (mb) { mb.dataset.t = mb.dataset.t || mb.textContent; mb.textContent = this.storyFight ? "SAVE & STORY MAP" : mb.dataset.t; } } if (on) this.menuSel("pauseList", 0); },
-  pauseGo(p) { AUDIO.sfx("confirm"); if (p === "resume") return this.pause(false); if (p === "moves") { $id("movesIn").innerHTML = $id("cards").innerHTML; $id("movesOv").hidden = false; return; } if (p === "dummy") { const m = ["stand", "block", "crouch"]; this.dummy.mode = m[(m.indexOf(this.dummy.mode) + 1) % 3]; $id("dumMode").textContent = this.dummy.mode.toUpperCase(); return; } if (this.storyFight) { this.screens(null); return SM.quitFight(); } if (p === "select") return this.toSelect(); this.toTitle(); },
+  pause(on, remote) { if (this.mode !== "fight" && this.mode !== "paused") return;
+    if (this.gameMode === "link" && typeof NET !== "undefined" && !remote) NET.pause(on); $id("movesOv").hidden = true; this.mode = on ? "paused" : "fight"; this.screens(on ? "pause" : null); $id("dumMode").textContent = this.dummy ? this.dummy.mode.toUpperCase() : "\u2014"; $id("pauseList").querySelector('[data-p="dummy"]').hidden = this.gameMode !== "training"; $id("pauseList").querySelector('[data-p="select"]').hidden = !!this.storyFight; { const mb = $id("pauseList").querySelector('[data-p="menu"]'); if (mb) { mb.dataset.t = mb.dataset.t || mb.textContent; mb.textContent = this.storyFight ? "SAVE & STORY MAP" : mb.dataset.t; } } if (on) this.menuSel("pauseList", 0); },
+  pauseGo(p) { AUDIO.sfx("confirm"); if (p === "resume") return this.pause(false); if (p === "moves") { $id("movesIn").innerHTML = $id("cards").innerHTML; $id("movesOv").hidden = false; return; } if (p === "dummy") { const m = ["stand", "block", "crouch"]; this.dummy.mode = m[(m.indexOf(this.dummy.mode) + 1) % 3]; $id("dumMode").textContent = this.dummy.mode.toUpperCase(); return; } if (this.storyFight) { this.screens(null); return SM.quitFight(); } if (this.gameMode === "link" && typeof NET !== "undefined") { if (p === "select") return NET.reselect(); NET.leave(); return this.toTitle(); } if (p === "select") return this.toSelect(); this.toTitle(); },
   showResults() {
     const g = this.game, w = g.f[g.result.winner], won = g.result.winner === 0, T = this.tower;
     this.mode = "results"; this.screens("results"); $id("resT").style.color = w.info.hex; let btns = "";
-    if (this.gameMode === "versus") { $id("resT").textContent = `PLAYER ${g.result.winner + 1} WINS!`; $id("resP").textContent = `${w.info.name} wins. ${MOVES[w.id].fact}`; btns = `<button class="mbtn" data-r="again">REMATCH</button>`; $id("towerRow").innerHTML = ""; }
+    if (this.gameMode === "link") { const me = typeof NET !== "undefined" ? NET.slot : 0; $id("resT").textContent = g.result.winner === me ? "YOU WIN!" : "YOU LOSE"; $id("resP").textContent = `${w.info.name} wins. ${MOVES[w.id].fact}`; btns = `<button class="mbtn" data-r="again">REMATCH</button>`; $id("towerRow").innerHTML = ""; }
+    else if (this.gameMode === "versus") { $id("resT").textContent = `PLAYER ${g.result.winner + 1} WINS!`; $id("resP").textContent = `${w.info.name} wins. ${MOVES[w.id].fact}`; btns = `<button class="mbtn" data-r="again">REMATCH</button>`; $id("towerRow").innerHTML = ""; }
     else if (!T) { $id("resT").textContent = won ? "VICTORY!" : "DEFEAT"; $id("resP").textContent = `${w.info.name} wins. ${MOVES[w.id].fact}`; btns = `<button class="mbtn" data-r="again">REMATCH</button>`; $id("towerRow").innerHTML = ""; }
     else {
       const last = T.i === T.list.length - 1; const done = won ? T.i + 1 : T.i;
@@ -6827,11 +6863,11 @@ const APP = {
       else if (won) { const nx = BYID[T.list[T.i + 1]]; $id("resT").textContent = "VICTORY!"; $id("resP").textContent = (nx.boss ? "Final boss: " : "Next opponent: ") + nx.name + ". " + MOVES[nx.id].fact; btns = `<button class="mbtn" data-r="next">${nx.boss ? "FACE THE PHAGE" : "NEXT FIGHT"}</button>`; }
       else { $id("resT").textContent = "DEFEAT"; $id("resP").textContent = `${w.info.name} wins. ${MOVES[w.id].fact}`; btns = `<button class="mbtn" data-r="again">TRY AGAIN</button>`; }
     }
-    $id("resList").innerHTML = btns + `<button class="mbtn" data-r="select">CHARACTER SELECT</button><button class="mbtn" data-r="menu">MAIN MENU</button>`; this.menuSel("resList", 0);
+    $id("resList").innerHTML = btns + `<button class="mbtn" data-r="select">${this.gameMode === "link" ? "CHANGE RANGERS" : "CHARACTER SELECT"}</button><button class="mbtn" data-r="menu">MAIN MENU</button>`; this.menuSel("resList", 0);
   },
-  resGo(r) { AUDIO.sfx("confirm"); if (r === "next") { this.tower.i++; this.picks[1] = this.tower.list[this.tower.i]; return this.startFight(towerStage(this.tower.i, this.picks[1])); } if (r === "again") return this.startFight(this.lastStage); if (r === "select") return this.toSelect(); this.toTitle(); },
+  resGo(r) { AUDIO.sfx("confirm"); if (this.gameMode === "link" && typeof NET !== "undefined") { if (r === "again") return NET.again(); if (r === "select") return NET.reselect(); NET.leave(); return this.toTitle(); } if (r === "next") { this.tower.i++; this.picks[1] = this.tower.list[this.tower.i]; return this.startFight(towerStage(this.tower.i, this.picks[1])); } if (r === "again") return this.startFight(this.lastStage); if (r === "select") return this.toSelect(); this.toTitle(); },
   /* ---------- keyboard navigation for menus ---------- */
-  selHintText() { if (this.gameMode === "versus") { $id("selHint").textContent = "EACH PLAYER: STICK TO VIEW \u00b7 A TO LOCK IN \u00b7 B TO CHANGE"; return; } $id("selHint").textContent = typeof PAD !== "undefined" && PAD.active ? "STICK OR D-PAD TO VIEW \u00b7 A TO LOCK IN \u00b7 B: BACK" : TOUCH ? "TAP A RANGER TO VIEW \u00b7 TAP AGAIN TO LOCK IN" : "CLICK OR ARROWS TO VIEW \u00b7 CLICK AGAIN, ENTER OR Z TO LOCK IN \u00b7 ESC: BACK"; },
+  selHintText() { if (this.gameMode === "link") { $id("selHint").textContent = TOUCH && !(typeof PAD !== "undefined" && PAD.active) ? "TAP A RANGER TO VIEW \u00b7 TAP AGAIN TO LOCK IN" : "CHOOSE YOUR RANGER \u00b7 A TO LOCK IN \u00b7 B TO CHANGE"; return; } if (this.gameMode === "versus") { $id("selHint").textContent = "EACH PLAYER: STICK TO VIEW \u00b7 A TO LOCK IN \u00b7 B TO CHANGE"; return; } $id("selHint").textContent = typeof PAD !== "undefined" && PAD.active ? "STICK OR D-PAD TO VIEW \u00b7 A TO LOCK IN \u00b7 B: BACK" : TOUCH ? "TAP A RANGER TO VIEW \u00b7 TAP AGAIN TO LOCK IN" : "CLICK OR ARROWS TO VIEW \u00b7 CLICK AGAIN, ENTER OR Z TO LOCK IN \u00b7 ESC: BACK"; },
   key(e) {
     // Edge on Xbox (and some TV browsers) report controller presses as their own key names; outside fights treat them as menu keys
     const GP = { GamepadA: "Enter", GamepadB: "Escape", GamepadMenu: "Enter", GamepadView: "Escape", GamepadDPadUp: "ArrowUp", GamepadDPadDown: "ArrowDown", GamepadDPadLeft: "ArrowLeft", GamepadDPadRight: "ArrowRight",
@@ -6848,14 +6884,15 @@ const APP = {
     if (this.mode === "fight") { if (c === "Escape" || c === "KeyP" || (c === "Enter" && this.game && this.game.phase !== "intro")) { if (!e.repeat) this.pause(true); } else if (this.game && this.game.phase === "intro" && (c === "Enter")) this.game.skipIntro = true; return; }
     if (this.mode === "paused" && !$id("movesOv").hidden) { if (back || ok) $id("movesOv").hidden = true; return; }
     if (this.mode === "paused" && (back || c === "KeyP")) return this.pause(false);
-    if (["title", "settings", "paused", "results", "diff"].includes(this.mode)) {
+    if (["title", "settings", "multi", "link", "paused", "results", "diff"].includes(this.mode)) {
       if (up || dn) { this.menuSel(this.menuList, this.sel + (dn ? 1 : -1)); AUDIO.sfx("move"); e.preventDefault(); }
       else if (ok && !e.repeat) { const b = $id(this.menuList).querySelectorAll(".mbtn:not([hidden])")[this.sel]; if (b) b.click(); e.preventDefault(); }
-      else if (back && this.mode === "settings") this.toTitle(); else if (back && this.mode === "diff") this.toSelect(); else if (back && this.mode === "title") this.toPress();
+      else if (back && this.mode === "settings") this.toTitle(); else if (back && this.mode === "multi") this.toTitle(); else if (back && this.mode === "link") NET.go("back"); else if (back && this.mode === "diff") this.toSelect(); else if (back && this.mode === "title") this.toPress();
       return;
     }
     if (this.mode === "select") {
       if (back && this.gameMode === "versus" && this.locked[0] && !this._vsGo) { this.locked[0] = false; AUDIO.sfx("select"); this.drawSel(); return; }
+      if (back && this.gameMode === "link") { if (this.locked[0]) { this.locked[0] = false; clearTimeout(this._ls); AUDIO.sfx("select"); this.drawSel(); } else { NET.leave(); this.toLink(); } return; }
       if (back) return this.toTitle();
       if ((lf || rt || up || dn) && !this.locked[0]) { let i = this.cursor[0]; const col = i % 7, row = Math.floor(i / 7); if (lf) i = row * 7 + ((col + 6) % 7); if (rt) i = row * 7 + ((col + 1) % 7); if (up || dn) i = ((row + 1) % 2) * 7 + col; this.cursor[0] = i; AUDIO.sfx("move"); this.drawSel(); e.preventDefault(); }
       if (ok && !e.repeat && !this.locked[0]) this.lockPick(0);
@@ -6866,8 +6903,10 @@ const APP = {
   frame(dt) {
     if (window.__hold || this.mode === "movie") return;
     if (this.mode === "fight" && this.game) {
-      const g = this.game; this.acc += dt * g.slow; let n = 0; while (this.acc >= DT && n < 5) { g.step(); this.acc -= DT; n++; }
-      if (TOUCH) { const mb = document.querySelector(".ab.mega"); const rd = g.f[0].meter >= 100; if (mb._r !== rd) { mb._r = rd; mb.classList.toggle("ready", rd); } }
+      const g = this.game, lk = this.gameMode === "link" && typeof NET !== "undefined";
+      if (lk) { if (NET.on) NET.run(g, dt); $id("netWait").hidden = !NET.on || NET.stall < 0.35; this.acc = NET.frac * DT; } // both phones step the same frames (net.js)
+      else { this.acc += dt * g.slow; let n = 0; while (this.acc >= DT && n < 5) { g.step(); this.acc -= DT; n++; } }
+      if (TOUCH) { const mb = document.querySelector(".ab.mega"); const rd = g.f[lk ? NET.slot : 0].meter >= 100; if (mb._r !== rd) { mb._r = rd; mb.classList.toggle("ready", rd); } }
       if (g.training) { g.timer = 99; g.f[0].meter = 100; g.f.forEach((f) => { if (f.slot === 1 && f.bars === 1 && f.hp < 30 && ["idle", "down", "getup"].includes(f.state)) { f.bars = 2; f.hp = BAR_HP; } }); }
       g.render(dt, Math.min(1, this.acc / DT)); HUD.update(g); this.drawFight(dt);
       if (this.storyFight) SM.tick(g);
@@ -6876,7 +6915,7 @@ const APP = {
     }
     if (this.mode === "story") return;
     if (this.mode === "paused" || this.mode === "results" || this.mode === "storyq") { if (this.game) { this.game.render(0, Math.min(1, this.acc / DT)); this.drawFight(0); } return; }
-    if (["intro", "press", "title", "settings"].includes(this.mode)) { INTRO.update(dt); if (this.mode === "intro" && INTRO.phase === "logo") this.toPress(); } else SHOW.update(dt, "select");
+    if (["intro", "press", "title", "settings", "multi", "link"].includes(this.mode)) { INTRO.update(dt); if (this.mode === "intro" && INTRO.phase === "logo") this.toPress(); } else SHOW.update(dt, "select");
   },
 };
 

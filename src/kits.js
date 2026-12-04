@@ -87,7 +87,7 @@ KITS.ribosome = {
       if (!me.codon) { me.vx = f >= 3 && f < 11 ? me.face * 6.5 : 0; if (f >= 8 && f < 13 && !me.hitDone) g.tryHit(me, this); return f >= 36; }
       me.vx = 0; def.x = me.x + me.face * 0.95; def.vx = 0;
       const hit = (i, final) => { const mv = { dmg: final ? 10 : 5, level: "unblockable", hs: 40, push: 0, sfx: final ? "heavy" : "jab", launch: final ? [4, 10] : null, special: true, big: final ? 1.6 : 1 };
-        g.resolve(me, def, mv, V3(def.x, 1.3 + Math.random() * 0.3, 0.3)); HUD.pop(def, CODONS[i], i === 3 ? "#ffffff" : me.info.hex); if (final) g.view.shake = 0.3; };
+        g.resolve(me, def, mv, V3(def.x, 1.3 + (i % 3) * 0.12, 0.3)); HUD.pop(def, CODONS[i], i === 3 ? "#ffffff" : me.info.hex); if (final) g.view.shake = 0.3; };
       if (f === 24) hit(1); if (f === 38) hit(2); if (f === 54) hit(3, true);
       return f >= 76;
     },

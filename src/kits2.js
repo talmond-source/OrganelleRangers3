@@ -192,6 +192,41 @@ KITS.mitosis = kit({ moves: {
   back: splitMove("Telophase / Cytokinesis", "#d21a9a", "#16c94a"),
 },
   draw: drawSplit });
+/* gRNA Grapple: guide RNA is ONE strand (no partner strand), its bases left unpaired along one side, folded into hairpin loops near one end */
+const GRNA_BASE = { A: "#ff5a6e", U: "#c28cff", G: "#4fd37a", C: "#4aa8ff" }, GRNA_SEQ = "GACGCAUAAAGAUGAGACGC";
+function grnaStrand(face) {
+  let n = 0;
+  return new Drawable((g) => { n++; const k = Math.min(1, n / 14), L = 0.35 + 1.25 * k, t = n / 60; // unfurls as it flies; drawn in world units, y up
+    g.save(); g.scale(-face, 1); // the strand trails behind its leading tip
+    const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40, x = u * L, y = Math.sin(u * 9 - t * 14) * 0.09 * (0.4 + u) - 0.0; pts.push([x, y]); }
+    g.lineCap = "round"; g.lineJoin = "round";
+    // bases: short coloured ticks off one side of the backbone
+    for (let i = 2; i < pts.length; i += 2) { const [x, y] = pts[i], [x0, y0] = pts[i - 1], dx = x - x0, dy = y - y0, m = Math.hypot(dx, dy) || 1, nx = -dy / m, ny = dx / m;
+      g.strokeStyle = GRNA_BASE[GRNA_SEQ[(i / 2) % GRNA_SEQ.length]]; g.lineWidth = 0.045; g.beginPath(); g.moveTo(x, -y); g.lineTo(x + nx * 0.13, -(y + ny * 0.13)); g.stroke(); }
+    // the sugar-phosphate backbone
+    g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, -y) : g.moveTo(x, -y)));
+    g.strokeStyle = "rgba(255,111,216,.22)"; g.lineWidth = 0.2; g.stroke(); g.strokeStyle = "#ff8ae6"; g.lineWidth = 0.06; g.stroke(); g.strokeStyle = "#fff0fb"; g.lineWidth = 0.018; g.stroke();
+    // two hairpin loops on the trailing end (the scaffold part that Cas9 grips)
+    for (const [hx, r] of [[L * 0.78, 0.1], [L * 0.95, 0.08]]) { g.beginPath(); g.arc(hx, -(0.12 + r), r, Math.PI * 0.6, Math.PI * 2.4); g.strokeStyle = "rgba(255,111,216,.22)"; g.lineWidth = 0.15; g.stroke(); g.strokeStyle = "#ff8ae6"; g.lineWidth = 0.05; g.stroke(); }
+    // the glowing leading tip, opening into a lasso
+    g.beginPath(); g.ellipse(-0.05, 0, 0.08 + 0.12 * k, 0.16 + 0.2 * k, 0, 0, TAU); g.strokeStyle = "rgba(255,180,240,.3)"; g.lineWidth = 0.16; g.stroke(); g.strokeStyle = "#ffd6f6"; g.lineWidth = 0.045; g.stroke();
+    g.restore(); });
+}
+/* the opponent wrapped in guide RNA: loops cinch in, hold with a pulse, then snap apart */
+function drawGrnaWrap(g, f) {
+  const left = f.buff.grna, age = 90 - left, cinch = Math.min(1, age / 9), out = left < 10 ? 1 - left / 10 : 0, cx = VIEW.sx(f.x), s = VIEW.S, T = (f.game ? f.game.time : 0);
+  g.save(); g.globalAlpha = 1 - out; g.lineCap = "round";
+  for (let i = 0; i < 4; i++) { const y = VIEW.sy((f.y || 0) + 0.45 + i * 0.36 + Math.sin(T * 7 + i) * 0.02), rx = (0.95 - 0.5 * cinch + out * 0.5) * s * (i === 3 ? 0.8 : 1), ry = 0.1 * s, tilt = (i % 2 ? 0.12 : -0.12);
+    // back half dim (behind the body), front half bright with its bases pointing in
+    g.strokeStyle = "rgba(255,138,230,.35)"; g.lineWidth = 0.05 * s; g.beginPath(); g.ellipse(cx, y, rx, ry, tilt, Math.PI, TAU); g.stroke();
+    for (let j = 1; j < 12; j++) { const a = j / 12 * Math.PI, px = cx + Math.cos(a) * rx, py = y + Math.sin(a) * ry; g.strokeStyle = GRNA_BASE[GRNA_SEQ[(i * 5 + j) % GRNA_SEQ.length]]; g.lineWidth = 0.04 * s; g.beginPath(); g.moveTo(px, py); g.lineTo(px - Math.cos(a) * 0.1 * s, py - Math.sin(a) * 0.06 * s); g.stroke(); }
+    g.beginPath(); g.ellipse(cx, y, rx, ry, tilt, 0, Math.PI); g.strokeStyle = `rgba(255,111,216,${0.2 + 0.08 * Math.sin(T * 10 + i)})`; g.lineWidth = 0.2 * s; g.stroke();
+    g.strokeStyle = "#ff8ae6"; g.lineWidth = 0.065 * s; g.stroke(); g.strokeStyle = "#fff0fb"; g.lineWidth = 0.018 * s; g.stroke(); }
+  // the loose end dangling, with a hairpin
+  const ex = cx + 0.4 * s, ey = VIEW.sy((f.y || 0) + 0.5); g.strokeStyle = "#ff8ae6"; g.lineWidth = 0.05 * s; g.beginPath(); g.moveTo(ex, ey); g.quadraticCurveTo(ex + 0.25 * s, ey + 0.2 * s + Math.sin(T * 6) * 0.05 * s, ex + 0.15 * s, ey + 0.42 * s); g.stroke();
+  g.beginPath(); g.arc(ex + 0.15 * s, ey + 0.5 * s, 0.08 * s, 0, TAU); g.stroke();
+  g.restore();
+}
 /* ---------------- NANOTECH · CRISPR ---------------- */
 KITS.crispr = kit({ moves: {
   "": mkSelf("Guide RNA Lock-On", { look: "aim", at: 8, end: 22, fn: (me, opp) => { me.buff.lock = 480; HUD.pop(opp, "TARGET LOCKED", "#e544b8"); } }),
@@ -200,10 +235,9 @@ KITS.crispr = kit({ moves: {
       if (f === 1) { callout(me, "Cas9 Cut"); if (me.buff.lock > 0) { me.buff.lock = 0; me._cut = 1; teleport(me, def.x - (def.x >= me.x ? 1 : -1) * 1.0, "#13c9c6"); } else me._cut = 0; }
       if (f === 11) { if (me._cut && def.inv <= 0 && !["down", "ko"].includes(def.state)) { g.resolve(me, def, { dmg: 15, level: "unblockable", knock: [5, 7], big: 1.8, sfx: "heavy", special: true }, V3(def.x, 1.2, 0.3)); HUD.pop(def, "DOUBLE-STRAND BREAK", "#13c9c6"); } else g.tryHit(me, this); }
       return f >= 34; }, anim: clipAnim("hook", 11, 6, 17) },
-  down: { special: true, name: "PAM Check", noCopy: true, update(me, f) { const g = me.game, def = me.opp;
-      if (f === 1) { callout(me, "PAM Check"); g.sfx("charge"); }
-      if (f === 24) { const pam = Math.random() < 0.5, who = pam ? def : me, n = Math.floor(total(who) / 2); g.damage(who, n, pam ? me : def, true); who.flash = 0.12; g.view.shake = 0.4; g.parts.hit(V3(who.x, 1.2, 0.3), pam ? "#13c9c6" : "#ff4a4a", 2); g.sfx("heavy"); HUD.pop(who, pam ? "PAM FOUND: NGG ✓" : "NO PAM: BACKFIRE", pam ? "#13c9c6" : "#ff4a4a"); }
-      return f >= 46; }, anim: (me, f) => AN("cast", f, { fade: 0.08, look: "aim", at: 24, end: 46 }) },
+  // a glowing single strand of guide RNA flies out and wraps the opponent up (stuck ~1.5 s); no coin flip, so both phones in a linked match always agree
+  down: mkShot("gRNA Grapple", { clip: "throw", at: 12, end: 34, speed: 8.5, spin: 0, y: 1.25, col: "#e544b8", make: (me) => grnaStrand(me.face),
+    mv: { dmg: 5, hs: 20, bs: 14, push: 0.6, sfx: "whip", onHit(att, def) { if (def.stunImmune > 0) return; def.set("stun"); def.stun = 90; def.stunImmune = 210; def.vx = 0; def.buff.grna = 90; HUD.pop(def, "BOUND BY gRNA", "#e544b8"); att.game.sfx("zap"); } } }),
   back: mkSelf("Cas9 Slasher", { at: 10, end: 26, fn: (me) => { me.buff.sword = 420; HUD.toast(me.slot, "CAS9 SLASHER: 7 s"); me.game.parts.boom(V3(me.x, 1, 0), "#13c9c6", 0.5); } }), // like mRNA Malice: weapon poses from art/crispr-sword.png
 } });
 KITS.dna.draw = drawSplit;

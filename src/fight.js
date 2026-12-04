@@ -17,9 +17,11 @@ function padPress(code, down) { if (down) { if (KEYS.has(code)) return; KEYS.add
 function initPad() {
   if (!TOUCH) return; document.body.classList.add("touch"); const pad = document.getElementById("pad"); pad.hidden = false;
   const dp = document.getElementById("dpad"), DIRS = { u: "ArrowUp", d: "ArrowDown", l: "ArrowLeft", r: "ArrowRight" };
-  const setDir = (on) => { for (const k in DIRS) { padPress(DIRS[k], !!on[k]); dp.querySelector("." + k).classList.toggle("on", !!on[k]); } };
-  const aim = (e) => { const r = dp.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; if (Math.hypot(x, y) < 0.11) return setDir({}); const a = Math.atan2(y, x), s = Math.round(a / (Math.PI / 4)); setDir({ r: s >= -1 && s <= 1, l: s >= 3 || s <= -3, d: s >= 1 && s <= 3, u: s <= -1 && s >= -3 }); };
-  dp.addEventListener("pointerdown", (e) => { try { dp.setPointerCapture(e.pointerId); } catch (_) {} aim(e); e.preventDefault(); }); dp.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "touch") aim(e); });
+  // only touch the page when the direction actually changes, and measure the pad only when the screen changes size (both were done on every finger movement)
+  const arrows = {}; for (const k in DIRS) arrows[k] = dp.querySelector("." + k); let held = "", rect = null; addEventListener("resize", () => (rect = null)); addEventListener("orientationchange", () => (rect = null));
+  const setDir = (on) => { const key = (on.u ? "u" : "") + (on.d ? "d" : "") + (on.l ? "l" : "") + (on.r ? "r" : ""); if (key === held) return; held = key; for (const k in DIRS) { padPress(DIRS[k], !!on[k]); arrows[k].classList.toggle("on", !!on[k]); } };
+  const aim = (e) => { const r = rect || (rect = dp.getBoundingClientRect()), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; if (Math.hypot(x, y) < 0.11) return setDir({}); const a = Math.atan2(y, x), s = Math.round(a / (Math.PI / 4)); setDir({ r: s >= -1 && s <= 1, l: s >= 3 || s <= -3, d: s >= 1 && s <= 3, u: s <= -1 && s >= -3 }); };
+  dp.addEventListener("pointerdown", (e) => { rect = null; try { dp.setPointerCapture(e.pointerId); } catch (_) {} aim(e); e.preventDefault(); }); dp.addEventListener("pointermove", (e) => { if (e.buttons || e.pointerType === "touch") aim(e); });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) dp.addEventListener(ev, () => setDir({}));
   pad.querySelectorAll("[data-k]").forEach((b) => { const codes = b.dataset.k.split(","); const up = () => { b.classList.remove("on"); codes.forEach((c) => padPress(c, false)); };
     b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add("on"); codes.forEach((c) => padPress(c, true)); if (navigator.vibrate) navigator.vibrate(8); e.preventDefault(); }); for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, up); });
@@ -197,7 +199,7 @@ class Fighter {
     this.anim = this.computeAnim(blend);
     if (this.flash > 0) this.flash -= dt;
   }
-  draw(g) { drawFighter(g, this); if (this.kit.draw) this.kit.draw(this, g); }
+  draw(g) { drawFighter(g, this); if (this.kit.draw) this.kit.draw(this, g); if (this.buff.grna > 0 && typeof drawGrnaWrap === "function") drawGrnaWrap(g, this); }
 }
 
 class Game {

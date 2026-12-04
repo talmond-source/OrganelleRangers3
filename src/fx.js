@@ -15,6 +15,6 @@ const FX2D = {
     const el = this.bannerEl; if (!el) return;
     el.innerHTML = `<div class="bn-band" style="--c:${color}"><div class="bn-lines"></div><div class="bn-sub">${sub || ""}</div><div class="bn-text" data-t="${text}">${text.split("").map((ch, i) => `<span style="animation-delay:${i * 18}ms">${ch === " " ? "&nbsp;" : ch}</span>`).join("")}</div></div>`;
     el.className = "show " + (side > 0 ? "fromL" : "fromR"); clearTimeout(this._bt);
-    this._bt = setTimeout(() => (el.className = "hide " + (side > 0 ? "fromL" : "fromR")), 1150);
+    this._bt = setTimeout(() => { el.className = "hide " + (side > 0 ? "fromL" : "fromR"); this._bt = setTimeout(() => { el.className = ""; el.innerHTML = ""; }, 300); }, 1150); // then gone: no invisible letters and filters left for the browser to keep drawing
   },
 };

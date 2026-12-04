@@ -36,13 +36,22 @@ const VIEW = {
     this.drawBackground();
   },
   setStage(id) { this.bg = STAGE_ART[id] || STAGE_ART.environment; this.stageId = id; },
+  bgCached(img) {
+    if (this._bgc && this._bgc.src === img) return this._bgc.c;
+    const h = FLOOR_Y + 40, w = Math.round(h * img.naturalWidth / img.naturalHeight), c = document.createElement("canvas"); c.width = w; c.height = Math.ceil(h);
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0, w, h);
+    const sh = x.createLinearGradient(0, 20, 0, FLOOR_Y + 20); sh.addColorStop(0, "rgba(5,8,20,.55)"); sh.addColorStop(0.65, "rgba(5,8,20,.18)"); sh.addColorStop(1, "rgba(5,8,20,.45)"); x.fillStyle = sh; x.fillRect(0, 0, w, FLOOR_Y + 20);
+    this._bgc = { src: img, c }; return c;
+  },
   drawBackground() {
     const g = this.x, img = this.bg; g.fillStyle = "#07060c"; g.fillRect(-40, -40, VIEW_W + 80, VIEW_H + 80);
     if (img && img.complete && img.naturalWidth) {
       // parallax: the painted city scrolls slower than the floor
-      const h = FLOOR_Y + 40, w = h * img.naturalWidth / img.naturalHeight, off = ((this.camX * this.S * 0.35) % w + w) % w;
-      for (let x = -off - w; x < VIEW_W + w; x += w) g.drawImage(img, x, -20, w, h);
-      const sh = g.createLinearGradient(0, 0, 0, FLOOR_Y); sh.addColorStop(0, "rgba(5,8,20,.55)"); sh.addColorStop(0.65, "rgba(5,8,20,.18)"); sh.addColorStop(1, "rgba(5,8,20,.45)"); g.fillStyle = sh; g.fillRect(-40, -40, VIEW_W + 80, FLOOR_Y + 40);
+      // the painting is scaled and shaded ONCE per arena into its own canvas; each frame copies just the visible slice 1:1
+      // (scaling the full photo three times a frame was the biggest per-frame cost, worst on phones)
+      const c = this.bgCached(img), w = c.width, off = ((this.camX * this.S * 0.35) % w + w) % w;
+      let x = -Math.round(off); while (x > -40) x -= w;
+      for (; x < VIEW_W + 40; x += w) g.drawImage(c, x, -20);
     }
     // arena floor: lab plating that matches the Cell Rescue platforms
     const fy = FLOOR_Y; g.fillStyle = "#0a182b"; g.fillRect(-40, fy, VIEW_W + 80, VIEW_H - fy + 40); g.fillStyle = "#6ecbbf"; g.fillRect(-40, fy, VIEW_W + 80, 3); g.fillStyle = "#a8fbe1"; g.fillRect(-40, fy, VIEW_W + 80, 1);

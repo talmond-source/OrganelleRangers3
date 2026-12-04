@@ -25,6 +25,17 @@ const SPK = { NUCLEUS: "nucleus", RNA: "rna", RIBOSOME: "ribosome", "ROUGH ER": 
   ATP: "atp", SMOOTHER: "smoother", DNA: "dna", MITOSIS: "mitosis", CRISPR: "crispr", LYSOSOME: "lysosome", PHAGE: "phage" };
 const SPK_NAME = { SMOOTHER: "SMOOTH ER", MITO: "MITOCHONDRIA", PHAGE: "THE PHAGE" };
 const STORY_IMG = {};
+// question pictures: each story question's key is <chapter number>-<chapter id>-<check|quiz0..2>; a question without a
+// picture (or whose picture fails to load) keeps its canvas drawing from diagrams.js
+STORY.forEach((ch, ci) => { const n = String(ci).padStart(2, "0") + "-" + ch.id + "-"; if (ch.check) ch.check.art = n + "check"; (ch.quiz || []).forEach((q, i) => (q.art = n + "quiz" + i)); });
+const _quizLoad = {};
+function quizImg(k) { if (typeof QUIZ_ART === "undefined" || !QUIZ_ART[k]) return Promise.resolve(null);
+  return (_quizLoad[k] = _quizLoad[k] || new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => { delete _quizLoad[k]; res(null); }; im.src = QUIZ_ART[k]; })); }
+function drawQuestion(cv, q) { const token = (cv._qtok = (cv._qtok || 0) + 1);
+  if (!q.art || typeof QUIZ_ART === "undefined" || !QUIZ_ART[q.art]) { drawDiagram(cv, q.d, q.o || {}); return; }
+  const g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#0a1426"; g.fillRect(0, 0, cv.width, cv.height);
+  quizImg(q.art).then((im) => { if (cv._qtok !== token) return; if (!im) { drawDiagram(cv, q.d, q.o || {}); return; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(im, 0, 0, cv.width, cv.height); }); }
 function storyArt() {} // story pictures load a chapter at a time (SM.chapterArt), not at start-up
 const _storyLoad = {};
 function storyImg(k) { if (typeof STORY_DATA === "undefined" || !STORY_DATA[k]) return Promise.resolve();
@@ -117,6 +128,7 @@ const SM = {
   // this chapter's pictures (waited for, up to 10 s) and the next chapter's (in the background); older ones are let go to save memory
   chapterArt(i) { const keys = (c) => (c ? [...c.open, c.mid, c.end].map((p) => p.img).concat(c.mission ? [c.id + "-m"] : []) : []), now = new Set(keys(STORY[i])), next = keys(STORY[i + 1]);
     for (const k of Object.keys(STORY_IMG)) if (!now.has(k) && !next.includes(k)) { delete STORY_IMG[k]; delete _storyLoad[k]; }
+    const qs = (c) => (c ? [c.check, ...(c.quiz || [])].filter(Boolean).map((q) => q.art) : []); qs(STORY[i]).concat(qs(STORY[i + 1])).forEach(quizImg);
     next.forEach(storyImg); return Promise.race([Promise.all([...now].map(storyImg)), new Promise((r) => setTimeout(r, 10000))]); },
   /* a full-screen title card */
   card(top, title, kind) { return new Promise((res) => { APP.mode = "story"; this.music(); this.show("smTitle"); const el = this.el("smTitle"); el.className = "sp " + kind;
@@ -152,7 +164,7 @@ const SM = {
     const order = q.c.map((_, i) => i); if (!q.c.every((c) => /^[A-D](\s—|$)/.test(c))) for (let i = order.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; }
     this.el("smQTag").textContent = kind === "check" ? "CHECK-IN" : "MEGAFORM LOCK · ANSWER TO FIRE " + ch.mega.name.toUpperCase();
     this.el("smQWho").textContent = smName(ch.player === "choose" ? this.S.pick || "nucleus" : ch.player).toUpperCase();
-    drawDiagram(this.el("smQFig"), q.d, q.o || {}); this.el("smQText").textContent = q.q;
+    drawQuestion(this.el("smQFig"), q); this.el("smQText").textContent = q.q;
     const list = this.el("smQAns"), fb = this.el("smQFb"); list.innerHTML = ""; fb.hidden = true; fb.className = "fb"; fb.innerHTML = ""; // (the last question's Continue button must not survive into this one)
     const rec = { ch: this.S.ch, kind, q: q.q, tries: 0, first: null, right: false, time: new Date().toISOString() }; let solved = false;
     const answer = (b, orig) => {

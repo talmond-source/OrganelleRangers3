@@ -1,0 +1,578 @@
+[
+{
+"name": "ribosome.png",
+"gy": 0,
+"gx": 0,
+"y": 121.2,
+"x": 133.4,
+"kind": "tint"
+},
+{
+"name": "ribosome.png",
+"gy": 256,
+"gx": 320,
+"y": 122.15789473684211,
+"x": 124.57894736842105,
+"kind": "tint"
+},
+{
+"name": "ribosome.png",
+"gy": 512,
+"gx": 0,
+"y": 115.0,
+"x": 125.5,
+"kind": "tint"
+},
+{
+"name": "ribosome.png",
+"gy": 768,
+"gx": 320,
+"y": 124.66666666666667,
+"x": 112.33333333333333,
+"kind": "tint"
+},
+{
+"name": "ribosome.png",
+"gy": 768,
+"gx": 640,
+"y": 125.16666666666667,
+"x": 113.16666666666667,
+"kind": "tint"
+},
+{
+"name": "golgi.png",
+"gy": 256,
+"gx": 320,
+"y": 125.91666666666667,
+"x": 126.33333333333333,
+"kind": "tint"
+},
+{
+"name": "golgi.png",
+"gy": 256,
+"gx": 640,
+"y": 125.92307692307692,
+"x": 132.69230769230768,
+"kind": "tint"
+},
+{
+"name": "golgi.png",
+"gy": 512,
+"gx": 0,
+"y": 116.5,
+"x": 126.5,
+"kind": "tint"
+},
+{
+"name": "golgi.png",
+"gy": 512,
+"gx": 320,
+"y": 122.18461538461538,
+"x": 148.63076923076923,
+"kind": "tint"
+},
+{
+"name": "golgi.png",
+"gy": 512,
+"gx": 320,
+"y": 120.66666666666667,
+"x": 100.33333333333333,
+"kind": "tint"
+},
+{
+"name": "golgi.png",
+"gy": 512,
+"gx": 640,
+"y": 126.12307692307692,
+"x": 159.53846153846155,
+"kind": "tint"
+},
+{
+"name": "golgi.png",
+"gy": 512,
+"gx": 960,
+"y": 174.64102564102564,
+"x": 172.87179487179486,
+"kind": "tint"
+},
+{
+"name": "golgi.png",
+"gy": 768,
+"gx": 320,
+"y": 126.66666666666667,
+"x": 114.33333333333333,
+"kind": "tint"
+},
+{
+"name": "golgi.png",
+"gy": 768,
+"gx": 320,
+"y": 148.8,
+"x": 122.0,
+"kind": "tint"
+},
+{
+"name": "membrane.png",
+"gy": 256,
+"gx": 640,
+"y": 124.0,
+"x": 126.0,
+"kind": "tint"
+},
+{
+"name": "membrane.png",
+"gy": 256,
+"gx": 960,
+"y": 119.33333333333333,
+"x": 130.66666666666666,
+"kind": "tint"
+},
+{
+"name": "membrane.png",
+"gy": 512,
+"gx": 640,
+"y": 113.0,
+"x": 114.5,
+"kind": "tint"
+},
+{
+"name": "membrane.png",
+"gy": 768,
+"gx": 640,
+"y": 124.4,
+"x": 114.0,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 0,
+"gx": 0,
+"y": 127.47368421052632,
+"x": 135.31578947368422,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 0,
+"gx": 640,
+"y": 205.19565217391303,
+"x": 130.6413043478261,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 256,
+"gx": 320,
+"y": 126.04761904761905,
+"x": 127.80952380952381,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 256,
+"gx": 640,
+"y": 126.15789473684211,
+"x": 131.73684210526315,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 256,
+"gx": 640,
+"y": 130.6,
+"x": 135.4,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 512,
+"gx": 0,
+"y": 124.74137931034483,
+"x": 165.44827586206895,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 512,
+"gx": 320,
+"y": 121.96774193548387,
+"x": 146.36559139784947,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 512,
+"gx": 320,
+"y": 123.5,
+"x": 96.0,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 512,
+"gx": 640,
+"y": 124.33333333333333,
+"x": 155.51282051282053,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 512,
+"gx": 640,
+"y": 123.0,
+"x": 166.0,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 512,
+"gx": 640,
+"y": 137.2,
+"x": 136.2,
+"kind": "tint"
+},
+{
+"name": "crispr.png",
+"gy": 512,
+"gx": 960,
+"y": 162.66666666666666,
+"x": 138.33333333333334,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 0,
+"gx": 0,
+"y": 134.5,
+"x": 139.0,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 256,
+"gx": 320,
+"y": 128.5,
+"x": 139.0,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 256,
+"gx": 320,
+"y": 136.42857142857142,
+"x": 126.14285714285714,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 512,
+"gx": 0,
+"y": 128.5,
+"x": 127.5,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 512,
+"gx": 0,
+"y": 134.27272727272728,
+"x": 164.0,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 512,
+"gx": 320,
+"y": 131.13725490196077,
+"x": 149.84313725490196,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 512,
+"gx": 320,
+"y": 131.35714285714286,
+"x": 107.28571428571429,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 512,
+"gx": 640,
+"y": 138.0,
+"x": 157.75,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 512,
+"gx": 640,
+"y": 138.5,
+"x": 120.5,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 768,
+"gx": 0,
+"y": 124.5,
+"x": 139.0,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 768,
+"gx": 0,
+"y": 126.5,
+"x": 140.0,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 768,
+"gx": 320,
+"y": 126.5,
+"x": 129.0,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 768,
+"gx": 640,
+"y": 126.5,
+"x": 128.0,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 768,
+"gx": 640,
+"y": 135.375,
+"x": 115.25,
+"kind": "tint"
+},
+{
+"name": "lysosome.png",
+"gy": 768,
+"gx": 960,
+"y": 120.2,
+"x": 145.8,
+"kind": "tint"
+},
+{
+"name": "rna.png",
+"gy": 0,
+"gx": 0,
+"y": 127.76470588235294,
+"x": 134.05882352941177,
+"kind": "tint"
+},
+{
+"name": "rna.png",
+"gy": 0,
+"gx": 640,
+"y": 129.27272727272728,
+"x": 184.27272727272728,
+"kind": "tint"
+},
+{
+"name": "rna.png",
+"gy": 256,
+"gx": 0,
+"y": 101.95652173913044,
+"x": 127.82608695652173,
+"kind": "tint"
+},
+{
+"name": "smoother.png",
+"gy": 0,
+"gx": 0,
+"y": 128.0,
+"x": 193.41666666666666,
+"kind": "tint"
+},
+{
+"name": "smoother.png",
+"gy": 768,
+"gx": 960,
+"y": 125.9,
+"x": 195.0,
+"kind": "tint"
+},
+{
+"name": "atp-flow.png",
+"gy": 768,
+"gx": 640,
+"y": 200,
+"x": 141,
+"kind": "white"
+},
+{
+"name": "atp-motion.png",
+"gy": 768,
+"gx": 0,
+"y": 90,
+"x": 172,
+"kind": "white"
+},
+{
+"name": "crispr-extra.png",
+"gy": 0,
+"gx": 0,
+"y": 128,
+"x": 136,
+"kind": "white"
+},
+{
+"name": "crispr-sword.png",
+"gy": 720,
+"gx": 1680,
+"y": 279,
+"x": 286,
+"kind": "white"
+},
+{
+"name": "dna-flow.png",
+"gy": 0,
+"gx": 320,
+"y": 171,
+"x": 169,
+"kind": "white"
+},
+{
+"name": "dna-motion.png",
+"gy": 0,
+"gx": 320,
+"y": 126,
+"x": 131,
+"kind": "white"
+},
+{
+"name": "golgi-extra.png",
+"gy": 768,
+"gx": 0,
+"y": 135,
+"x": 177,
+"kind": "white"
+},
+{
+"name": "lysosome-extra.png",
+"gy": 0,
+"gx": 0,
+"y": 138,
+"x": 132,
+"kind": "white"
+},
+{
+"name": "membrane-extra.png",
+"gy": 256,
+"gx": 320,
+"y": 183,
+"x": 169,
+"kind": "white"
+},
+{
+"name": "membrane-motion.png",
+"gy": 768,
+"gx": 0,
+"y": 185,
+"x": 147,
+"kind": "white"
+},
+{
+"name": "mito-motion.png",
+"gy": 256,
+"gx": 960,
+"y": 170,
+"x": 172,
+"kind": "white"
+},
+{
+"name": "nucleus-flow.png",
+"gy": 0,
+"gx": 320,
+"y": 165,
+"x": 170,
+"kind": "white"
+},
+{
+"name": "ribosome-extra.png",
+"gy": 0,
+"gx": 0,
+"y": 125,
+"x": 133,
+"kind": "white"
+},
+{
+"name": "ribosome-flow.png",
+"gy": 0,
+"gx": 320,
+"y": 161,
+"x": 171,
+"kind": "white"
+},
+{
+"name": "rna-extra.png",
+"gy": 512,
+"gx": 320,
+"y": 106,
+"x": 166,
+"kind": "white"
+},
+{
+"name": "rna-flow.png",
+"gy": 0,
+"gx": 320,
+"y": 167,
+"x": 170,
+"kind": "white"
+},
+{
+"name": "rna-sword.png",
+"gy": 0,
+"gx": 0,
+"y": 229,
+"x": 255,
+"kind": "white"
+},
+{
+"name": "rougher-flow.png",
+"gy": 0,
+"gx": 320,
+"y": 168,
+"x": 171,
+"kind": "white"
+},
+{
+"name": "smoother-flow.png",
+"gy": 256,
+"gx": 960,
+"y": 135,
+"x": 127,
+"kind": "white"
+},
+{
+"name": "smoother-motion.png",
+"gy": 512,
+"gx": 0,
+"y": 181,
+"x": 145,
+"kind": "white"
+},
+{
+"name": "rougher-motion.png",
+"gy": 512,
+"gx": 0,
+"y": 197.14754098360655,
+"x": 138.85245901639345,
+"kind": "white"
+},
+{
+"name": "cytoplasm-motion.png",
+"gy": 512,
+"gx": 0,
+"y": 178.31578947368422,
+"x": 147.8421052631579,
+"kind": "white"
+}
+]

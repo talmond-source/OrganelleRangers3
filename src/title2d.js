@@ -44,9 +44,10 @@ const SHOW = {
 const PORTRAITS = {};
 function makePortraits() {
   for (const r of ROSTER) {
-    const img = SPR.port[r.id], c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
-    const bg = g.createLinearGradient(0, 0, 0, 256); bg.addColorStop(0, r.dark || "#1b1530"); bg.addColorStop(1, "#05040a"); g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
-    if (img) { const s = 256 / img.width * 1.25; g.drawImage(img, 128 - img.width * s / 2, 8, img.width * s, img.height * s); }
+    // 512 px (was 256): the story cards and select tiles show these large, and the art itself is ~400 px wide now
+    const N = 512, img = SPR.port[r.id], c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+    const bg = g.createLinearGradient(0, 0, 0, N); bg.addColorStop(0, r.dark || "#1b1530"); bg.addColorStop(1, "#05040a"); g.fillStyle = bg; g.fillRect(0, 0, N, N);
+    if (img) { const s = N / img.width * 1.25; g.drawImage(img, N / 2 - img.width * s / 2, N / 32, img.width * s, img.height * s); }
     PORTRAITS[r.id] = c.toDataURL();
   }
   const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#1a0d24"; g.fillRect(0, 0, 256, 256);

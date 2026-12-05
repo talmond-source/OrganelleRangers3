@@ -105,7 +105,7 @@ function megaCine(game, att, def) {
       if (st.kind === "engulf" && t > 2.1 && t < HIT + 0.3) { g.save(); g.globalAlpha = 0.45; g.fillStyle = st.col; g.beginPath(); g.arc(tx, ty, 1.1 * S, 0, TAU); g.fill(); g.restore(); }
       if (st.kind === "drill" && t > 1.6 && t < HIT + 0.1) { g.save(); g.translate(cx, cy); g.rotate(t * 30); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.arc(0, 0, size * 0.55, 0, 0.8); g.stroke(); } g.restore(); }
       // the Megaform itself, in hard pixels
-      if (m.a > 0.01) { g.save(); g.globalAlpha = m.a; g.imageSmoothingEnabled = !!art.photo; g.imageSmoothingQuality = "high"; g.translate(cx, cy); if (st.kind === "drill") g.rotate(Math.sin(t * 40) * 0.06 + att.face * 0.5); if (st.kind === "slam" && t > 1.6 && t < HIT) g.rotate(att.face * 0.15);
+      if (m.a > 0.01) { g.save(); g.globalAlpha = m.a; g.imageSmoothingEnabled = !!art.photo; g.imageSmoothingQuality = smoothQ(); g.translate(cx, cy); if (st.kind === "drill") g.rotate(Math.sin(t * 40) * 0.06 + att.face * 0.5); if (st.kind === "slam" && t > 1.6 && t < HIT) g.rotate(att.face * 0.15);
         const bob = Math.sin(t * 3) * 0.05 * S; g.drawImage(art, -size / 2, -size / 2 + bob, size, size); g.restore(); }
       // title card while it rises
       if (t > 0.6 && t < 2.4) { const a = ss(t, 0.6, 0.9) * (1 - ss(t, 2.1, 2.4)); g.save(); g.globalAlpha = a; g.font = "22px P2, monospace"; g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = "#07060c"; const label = ultName.toUpperCase(); g.strokeText(label, VIEW_W / 2, 150); g.fillStyle = st.col; g.fillText(label, VIEW_W / 2, 150); g.restore(); }

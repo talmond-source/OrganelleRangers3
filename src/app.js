@@ -123,12 +123,12 @@ const APP = {
     if (TOUCH) { document.querySelector("#press .blinker").textContent = "TAP TO START"; $id("skipHint").textContent = "TAP TO SKIP"; }
     this.buildGrid(); this.bindMenus(); this.afterLoad();
     let last = performance.now(), acc = 0;
-    const loop = (now) => { const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; if (this.mode !== this.padMode) { this.padMode = this.mode; document.body.classList.toggle("fighting", this.mode === "fight"); } this.frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+    const loop = (now) => { if (PERF.lite && now - last < 14) return requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; if (this.mode !== this.padMode) { this.padMode = this.mode; document.body.classList.toggle("fighting", this.mode === "fight"); } this.frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
     const unlock = () => { AUDIO.init(); AUDIO.prime(); AUDIO.on = SET.sound; if (AUDIO.ctx) AUDIO.wake(); if (!AUDIO.music && SET.sound && !["gate", "intro"].includes(this.mode)) AUDIO.startMusic(this.mode === "fight" ? "fight" : "menu"); };
     addEventListener("keydown", unlock); addEventListener("pointerdown", unlock); addEventListener("touchend", unlock); addEventListener("click", unlock); // iPhones only unlock audio on touchend/click
     addEventListener("keydown", (e) => this.key(e));
   },
-  applySettings() { if ($id("sMusic")) $id("sMusic").textContent = AUDIO.musicStatus(); $id("screen").classList.toggle("pixel", SET.pixel); $id("scan").classList.toggle("on", SET.scan); AUDIO.on = SET.sound; if (!SET.sound) AUDIO.stopMusic();
+  applySettings() { if ($id("sMusic")) $id("sMusic").textContent = AUDIO.musicStatus(); $id("screen").classList.toggle("pixel", SET.pixel); $id("scan").classList.toggle("on", SET.scan); document.body.classList.toggle("lite", PERF.lite); if ($id("sLite")) $id("sLite").textContent = PERF.lite ? "ON" : "OFF"; AUDIO.on = SET.sound; if (!SET.sound) AUDIO.stopMusic();
     $id("sSound").textContent = SET.sound ? "ON" : "OFF"; $id("sPixel").textContent = SET.pixel ? "ON" : "OFF"; $id("sScan").textContent = SET.scan ? "ON" : "OFF"; },
   screens(name) { ["title", "settings", "multi", "link", "sel", "diff", "press", "pause", "results"].forEach((s) => ($id(s).hidden = s !== name)); },
   setMusic(kind) { if (SET.sound && AUDIO.music && AUDIO.music.kind === "track") return AUDIO.trackLevel(kind); AUDIO.stopMusic(); if (SET.sound && AUDIO.ctx) AUDIO.startMusic(kind); },
@@ -173,7 +173,7 @@ const APP = {
   linkWaitAgain(me, them) { $id("resP").textContent = me && !them ? "Waiting for the other phone to choose Rematch…" : them && !me ? "The other phone wants a rematch!" : $id("resP").textContent; },
   linkLost(msg) { this.storyFight = null; this.toLink(); },
   diffGo(d) { AUDIO.sfx("confirm"); this.diff = d; const me = this.picks[0]; const pool = ROSTER.filter((x) => x.ready && x.id !== me).map((x) => x.id).sort(() => Math.random() - 0.5).slice(0, TOWER_LEN); this.tower = { list: [...pool, "phage"], i: 0 }; this.picks[1] = this.tower.list[0]; this.startFight(towerStage(0)); },
-  setGo(k) { AUDIO.sfx("select"); if (k === "back") return this.toTitle(); SET[k] = !SET[k]; saveSet(); this.applySettings(); if (k === "sound" && SET.sound) { AUDIO.init(); AUDIO.prime(); this.setMusic("menu"); } },
+  setGo(k) { AUDIO.sfx("select"); if (k === "back") return this.toTitle(); if (k === "lite") { SET.lite = PERF.lite = !PERF.lite; saveSet(); return this.applySettings(); } SET[k] = !SET[k]; saveSet(); this.applySettings(); if (k === "sound" && SET.sound) { AUDIO.init(); AUDIO.prime(); this.setMusic("menu"); } },
   /* ---------- select ---------- */
   buildGrid() { $id("grid").innerHTML = ROSTER.map((r, i) => `<div class="tile ${r.ready ? "" : "lock"}" data-i="${i}" style="--c:${r.hex};background-image:url(${PORTRAITS[r.id]})">${r.ready ? "" : '<div class="soon">SOON</div>'}</div>`).join("");
     $id("grid").addEventListener("click", (e) => { const t = e.target.closest(".tile"); if (!t) return; const p = !this.locked[0] ? 0 : this.gameMode === "versus" && !this.locked[1] ? 1 : -1; if (p < 0) return;

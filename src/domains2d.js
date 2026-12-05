@@ -26,26 +26,39 @@ const spring = (u, k = 9, w = 26) => (u < 0 ? 0 : Math.exp(-u * k) * Math.cos(u 
 /* one frame of a domain strip (frames side by side, feet on a shared base line) with its feet at screen (sx, sy) */
 function domStrip(g, img, M, frame, sx, sy, px, o = {}) {
   const [cw, ch] = M.cell; g.save(); g.globalAlpha *= o.alpha ?? 1; g.translate(sx, sy); if (o.rot) g.rotate(o.rot);
-  g.scale((o.flip || 1) * px * (o.kx || 1), px * (o.ky || 1)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.scale((o.flip || 1) * px * (o.kx || 1), px * (o.ky || 1)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = smoothQ();
   g.drawImage(img, frame * cw, 0, cw, ch, -cw / 2 + (o.dx || 0), -M.base, cw, ch); g.restore();
 }
 /* the same, centred on the frame's own picture (for props that spin and squash about their middle) */
 function domCentered(g, img, M, frame, cx, cy, px, o = {}) {
   const [cw] = M.cell, [ox, oy, w, h] = M.frames[frame]; g.save(); g.globalAlpha *= o.alpha ?? 1; g.translate(cx, cy); if (o.rot) g.rotate(o.rot);
-  g.scale(px * (o.kx || 1), px * (o.ky || 1)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.scale(px * (o.kx || 1), px * (o.ky || 1)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = smoothQ();
   g.drawImage(img, frame * cw + ox, oy, w, h, -w / 2, -h / 2, w, h); g.restore();
 }
 
 /* the domain interior, painted behind everything; the floor row lines up with the arena floor */
+/* performance mode: shrink each domain's big background picture once, instead of scaling the full picture down every frame */
+const _domBgC = {};
+function domBgSrc(id, im, w, h) {
+  if (!PERF.lite || !im.naturalWidth) return im; let c = _domBgC[id];
+  if (!c) { c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height); _domBgC[id] = c; }
+  return c;
+}
+function domGlowSprite(col) {
+  const k = "glow" + col; if (_domBgC[k]) return _domBgC[k]; const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+  const gl = x.createRadialGradient(64, 64, 6.4, 64, 64, 51.2); gl.addColorStop(0, rgba(col, 1)); gl.addColorStop(1, rgba(col, 0)); x.fillStyle = gl; x.fillRect(0, 0, 128, 128); return (_domBgC[k] = c);
+}
 function domBackground(g, id, t) {
   const im = DOMAIN_IMG[id].bg, B = DOMAIN_META[id].bg, D = DOMAINS[id];
   const s = Math.max(0.6 * Math.pow(VIEW.S / 98, 0.3), (FLOOR_Y + 4) / B.floor, (VIEW_W + 40) / B.size[0]), w = B.size[0] * s, h = B.size[1] * s;
   const x = clamp(VIEW_W / 2 - w / 2 - VIEW.camX * VIEW.S * 0.12, VIEW_W - w + 20, -20), y = FLOOR_Y - B.floor * s;
-  g.drawImage(im, x, y, w, h);
+  if (PERF.lite) { g.save(); g.imageSmoothingQuality = "low"; g.drawImage(domBgSrc(id, im, w, h), x, y, w, h); g.restore(); } else g.drawImage(im, x, y, w, h);
   if (D.dim) { g.fillStyle = `rgba(20,10,30,${D.dim})`; g.fillRect(-40, -40, VIEW_W + 80, VIEW_H + 80); } // keeps a same-coloured Ranger readable
   if (D.glow) { // a slow pulse on the domain's light source, and motes drifting through the air, so the room breathes
     const [gx, gy, gr, gc] = D.glow, cx = x + gx * s, cy = y + gy * s, r = gr * s * (1 + 0.06 * Math.sin(t * 4));
-    g.save(); g.globalCompositeOperation = "lighter"; const gl = g.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.6); gl.addColorStop(0, rgba(gc, 0.22 + 0.08 * Math.sin(t * 4))); gl.addColorStop(1, rgba(gc, 0)); g.fillStyle = gl; g.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4);
+    g.save(); g.globalCompositeOperation = "lighter";
+    if (PERF.lite) { g.globalAlpha = 0.22 + 0.08 * Math.sin(t * 4); g.drawImage(domGlowSprite(gc), cx - r * 2, cy - r * 2, r * 4, r * 4); g.globalAlpha = 1; } // same glow from a small pre-drawn picture
+    else { const gl = g.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.6); gl.addColorStop(0, rgba(gc, 0.22 + 0.08 * Math.sin(t * 4))); gl.addColorStop(1, rgba(gc, 0)); g.fillStyle = gl; g.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4); }
     for (let i = 0; i < 26; i++) { const k = (t * (0.05 + (i % 5) * 0.012) + i * 0.137) % 1, mx = ((i * 97.3) % VIEW_W + Math.sin(t * 0.7 + i) * 18), my = FLOOR_Y - k * FLOOR_Y; g.globalAlpha = Math.sin(k * Math.PI) * 0.7; g.fillStyle = i % 3 ? D.mote || "#c9a2ff" : D.gold; g.fillRect(mx, my, 2 + (i % 2), 2 + (i % 2)); }
     g.restore();
   }

@@ -429,6 +429,8 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
 #smNarr.pop #smNarrMore{margin-top:1.4cqw}
 #smNarrMore{margin-top:.5cqw;font-family:var(--px);font-size:.9cqw;color:var(--mute);animation:blink 1s steps(2) infinite}
  /* no game controls over the story intro */
+
+body.lite .logo2,body.lite .logo2 .lgw,body.lite .logo2 .l1,body.lite .logo2 .l2 span,body.lite .logo2 .l2 .three,body.lite .bn-text span{filter:none}body.lite .logo2 .l2::after,body.lite .logo2 .shine,body.lite #scan{display:none}body.lite #smBg{filter:brightness(.32)}body.lite .bn-lines{animation:none}
 </style>
 </head><body>
 <div id="wrap">
@@ -501,6 +503,7 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
             <button class="mbtn" data-set="sound">SOUND <small id="sSound"></small></button>
             <button class="mbtn" data-set="pixel">ARCADE PIXEL FILTER <small id="sPixel"></small></button>
             <button class="mbtn" data-set="scan">CRT SCANLINES <small id="sScan"></small></button>
+            <button class="mbtn" data-set="lite">PERFORMANCE MODE <small id="sLite"></small></button>
             
             <button class="mbtn" data-set="back">BACK</button>
           </div><p id="sMusic" style="margin:1.2cqw 0 0;font-size:1.1cqw;color:var(--mute);letter-spacing:.04em;word-break:break-word"></p></div>
@@ -520,7 +523,7 @@ kbd.gp.a,.gpb.a{background:#5fd35a} kbd.gp.b,.gpb.b{background:#ff5a5a} kbd.gp.x
       </div>
       <!-- pause -->
       <div class="menu res" id="pause" hidden><div class="card"><h2>PAUSED</h2><div class="mlist" id="pauseList" style="margin:0 auto"><button class="mbtn" data-p="resume">RESUME</button><button class="mbtn" data-p="dummy">TRAINING DUMMY: <small id="dumMode"></small></button><button class="mbtn" data-p="moves">MOVE LIST</button><button class="mbtn" data-p="select">CHARACTER SELECT</button><button class="mbtn" data-p="menu">MAIN MENU</button></div></div></div>
-      <div id="buildTag">v39</div>
+      <div id="buildTag">v41</div>
       <div id="netWait" hidden>WAITING FOR THE OTHER PHONE…</div>
       <!-- story mode ("Hijacked"): story2d.js -->
       <div id="story" hidden>
@@ -1676,6 +1679,10 @@ const rgba = (h, a) => { const [r, g, b] = hexRGB(h); return `rgba(${r},${g},${b
 const lighten = (h, k) => { const [r, g, b] = hexRGB(h); const f = (c) => Math.round(c + (255 - c) * k); return `rgb(${f(r)},${f(g)},${f(b)})`; };
 
 /* ---------------- the canvas view: world is in metres, x = 0 at the arena centre, y = 0 on the floor ---------------- */
+/* Performance mode: lighter effects for Edge on Xbox (on by default there; Settings > PERFORMANCE MODE; ?lite / ?full force it for testing) */
+const PERF = { auto: (() => { try { return /Xbox/i.test(navigator.userAgent); } catch (_) { return false; } })() };
+PERF.lite = (() => { try { const q = new URLSearchParams(location.search); if (q.has("full")) return false; if (q.has("lite")) return true; const s = JSON.parse(localStorage.getItem("orRangers3.settings")) || {}; return typeof s.lite === "boolean" ? s.lite : PERF.auto; } catch (_) { return PERF.auto; } })();
+const smoothQ = () => (PERF.lite ? "medium" : "high");
 const VIEW_W = 960, VIEW_H = 540, FLOOR_Y = 474;
 const VIEW = {
   init(host) {
@@ -1753,7 +1760,7 @@ function drawFrame(g, id, frame, x, y, face, o = {}) {
   if (o.rot) { const pv = (o.pivot ?? 0.95) * VIEW.S; g.translate(0, -pv); g.rotate(o.rot * face); g.translate(0, pv); }
   g.scale(dir * px, px);
   if (o.squash) g.scale(1, o.squash);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = smoothQ();
   if (o.silhouette) { const c = silhouette(id, frame, o.silhouette, boss, which); g.drawImage(c, -cw / 2, -base); }
   else g.drawImage(sheet, sx, sy, cw, ch, -cw / 2, -base, cw, ch);
   if (o.flash > 0) { g.globalAlpha = Math.min(1, o.flash * 8); g.drawImage(silhouette(id, frame, "#ffffff", boss, which), -cw / 2, -base); }
@@ -1771,7 +1778,7 @@ function silhouette(id, frame, color, boss, which = "img") {
 /* ---------------- particles (same calls the move code uses) ---------------- */
 class Particles2D {
   constructor() { this.list = []; }
-  add(p) { p.t = 0; this.list.push(p); return p; }
+  add(p) { p.t = 0; if (PERF.lite && (this.list.length >= 80 || ((p.k === "streak" || p.k === "spark" || p.k === "puff") && (this.skip = !this.skip)))) return p; this.list.push(p); return p; }
   clear() { this.list = []; }
   spark(pos, color, size = 0.2, vel, life = 0.4) { return this.add({ k: "spark", x: pos.x, y: pos.y, vx: vel ? vel.x : 0, vy: vel ? vel.y : 0, size, color, life, drag: 2 }); }
   gather(pos, color, r = 1.1) { const a = Math.random() * TAU; return this.add({ k: "dot", x: pos.x + Math.cos(a) * r, y: pos.y + Math.sin(a) * r, vx: -Math.cos(a) * r / 0.22, vy: -Math.sin(a) * r / 0.22, size: 0.07, color, life: 0.22 }); }
@@ -3506,7 +3513,7 @@ function megaCine(game, att, def) {
       if (st.kind === "engulf" && t > 2.1 && t < HIT + 0.3) { g.save(); g.globalAlpha = 0.45; g.fillStyle = st.col; g.beginPath(); g.arc(tx, ty, 1.1 * S, 0, TAU); g.fill(); g.restore(); }
       if (st.kind === "drill" && t > 1.6 && t < HIT + 0.1) { g.save(); g.translate(cx, cy); g.rotate(t * 30); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.arc(0, 0, size * 0.55, 0, 0.8); g.stroke(); } g.restore(); }
       // the Megaform itself, in hard pixels
-      if (m.a > 0.01) { g.save(); g.globalAlpha = m.a; g.imageSmoothingEnabled = !!art.photo; g.imageSmoothingQuality = "high"; g.translate(cx, cy); if (st.kind === "drill") g.rotate(Math.sin(t * 40) * 0.06 + att.face * 0.5); if (st.kind === "slam" && t > 1.6 && t < HIT) g.rotate(att.face * 0.15);
+      if (m.a > 0.01) { g.save(); g.globalAlpha = m.a; g.imageSmoothingEnabled = !!art.photo; g.imageSmoothingQuality = smoothQ(); g.translate(cx, cy); if (st.kind === "drill") g.rotate(Math.sin(t * 40) * 0.06 + att.face * 0.5); if (st.kind === "slam" && t > 1.6 && t < HIT) g.rotate(att.face * 0.15);
         const bob = Math.sin(t * 3) * 0.05 * S; g.drawImage(art, -size / 2, -size / 2 + bob, size, size); g.restore(); }
       // title card while it rises
       if (t > 0.6 && t < 2.4) { const a = ss(t, 0.6, 0.9) * (1 - ss(t, 2.1, 2.4)); g.save(); g.globalAlpha = a; g.font = "22px P2, monospace"; g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = "#07060c"; const label = ultName.toUpperCase(); g.strokeText(label, VIEW_W / 2, 150); g.fillStyle = st.col; g.fillText(label, VIEW_W / 2, 150); g.restore(); }
@@ -3543,26 +3550,39 @@ const spring = (u, k = 9, w = 26) => (u < 0 ? 0 : Math.exp(-u * k) * Math.cos(u 
 /* one frame of a domain strip (frames side by side, feet on a shared base line) with its feet at screen (sx, sy) */
 function domStrip(g, img, M, frame, sx, sy, px, o = {}) {
   const [cw, ch] = M.cell; g.save(); g.globalAlpha *= o.alpha ?? 1; g.translate(sx, sy); if (o.rot) g.rotate(o.rot);
-  g.scale((o.flip || 1) * px * (o.kx || 1), px * (o.ky || 1)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.scale((o.flip || 1) * px * (o.kx || 1), px * (o.ky || 1)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = smoothQ();
   g.drawImage(img, frame * cw, 0, cw, ch, -cw / 2 + (o.dx || 0), -M.base, cw, ch); g.restore();
 }
 /* the same, centred on the frame's own picture (for props that spin and squash about their middle) */
 function domCentered(g, img, M, frame, cx, cy, px, o = {}) {
   const [cw] = M.cell, [ox, oy, w, h] = M.frames[frame]; g.save(); g.globalAlpha *= o.alpha ?? 1; g.translate(cx, cy); if (o.rot) g.rotate(o.rot);
-  g.scale(px * (o.kx || 1), px * (o.ky || 1)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.scale(px * (o.kx || 1), px * (o.ky || 1)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = smoothQ();
   g.drawImage(img, frame * cw + ox, oy, w, h, -w / 2, -h / 2, w, h); g.restore();
 }
 
 /* the domain interior, painted behind everything; the floor row lines up with the arena floor */
+/* performance mode: shrink each domain's big background picture once, instead of scaling the full picture down every frame */
+const _domBgC = {};
+function domBgSrc(id, im, w, h) {
+  if (!PERF.lite || !im.naturalWidth) return im; let c = _domBgC[id];
+  if (!c) { c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height); _domBgC[id] = c; }
+  return c;
+}
+function domGlowSprite(col) {
+  const k = "glow" + col; if (_domBgC[k]) return _domBgC[k]; const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+  const gl = x.createRadialGradient(64, 64, 6.4, 64, 64, 51.2); gl.addColorStop(0, rgba(col, 1)); gl.addColorStop(1, rgba(col, 0)); x.fillStyle = gl; x.fillRect(0, 0, 128, 128); return (_domBgC[k] = c);
+}
 function domBackground(g, id, t) {
   const im = DOMAIN_IMG[id].bg, B = DOMAIN_META[id].bg, D = DOMAINS[id];
   const s = Math.max(0.6 * Math.pow(VIEW.S / 98, 0.3), (FLOOR_Y + 4) / B.floor, (VIEW_W + 40) / B.size[0]), w = B.size[0] * s, h = B.size[1] * s;
   const x = clamp(VIEW_W / 2 - w / 2 - VIEW.camX * VIEW.S * 0.12, VIEW_W - w + 20, -20), y = FLOOR_Y - B.floor * s;
-  g.drawImage(im, x, y, w, h);
+  if (PERF.lite) { g.save(); g.imageSmoothingQuality = "low"; g.drawImage(domBgSrc(id, im, w, h), x, y, w, h); g.restore(); } else g.drawImage(im, x, y, w, h);
   if (D.dim) { g.fillStyle = `rgba(20,10,30,${D.dim})`; g.fillRect(-40, -40, VIEW_W + 80, VIEW_H + 80); } // keeps a same-coloured Ranger readable
   if (D.glow) { // a slow pulse on the domain's light source, and motes drifting through the air, so the room breathes
     const [gx, gy, gr, gc] = D.glow, cx = x + gx * s, cy = y + gy * s, r = gr * s * (1 + 0.06 * Math.sin(t * 4));
-    g.save(); g.globalCompositeOperation = "lighter"; const gl = g.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.6); gl.addColorStop(0, rgba(gc, 0.22 + 0.08 * Math.sin(t * 4))); gl.addColorStop(1, rgba(gc, 0)); g.fillStyle = gl; g.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4);
+    g.save(); g.globalCompositeOperation = "lighter";
+    if (PERF.lite) { g.globalAlpha = 0.22 + 0.08 * Math.sin(t * 4); g.drawImage(domGlowSprite(gc), cx - r * 2, cy - r * 2, r * 4, r * 4); g.globalAlpha = 1; } // same glow from a small pre-drawn picture
+    else { const gl = g.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.6); gl.addColorStop(0, rgba(gc, 0.22 + 0.08 * Math.sin(t * 4))); gl.addColorStop(1, rgba(gc, 0)); g.fillStyle = gl; g.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4); }
     for (let i = 0; i < 26; i++) { const k = (t * (0.05 + (i % 5) * 0.012) + i * 0.137) % 1, mx = ((i * 97.3) % VIEW_W + Math.sin(t * 0.7 + i) * 18), my = FLOOR_Y - k * FLOOR_Y; g.globalAlpha = Math.sin(k * Math.PI) * 0.7; g.fillStyle = i % 3 ? D.mote || "#c9a2ff" : D.gold; g.fillRect(mx, my, 2 + (i % 2), 2 + (i % 2)); }
     g.restore();
   }
@@ -6737,12 +6757,12 @@ const APP = {
     if (TOUCH) { document.querySelector("#press .blinker").textContent = "TAP TO START"; $id("skipHint").textContent = "TAP TO SKIP"; }
     this.buildGrid(); this.bindMenus(); this.afterLoad();
     let last = performance.now(), acc = 0;
-    const loop = (now) => { const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; if (this.mode !== this.padMode) { this.padMode = this.mode; document.body.classList.toggle("fighting", this.mode === "fight"); } this.frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+    const loop = (now) => { if (PERF.lite && now - last < 14) return requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; if (this.mode !== this.padMode) { this.padMode = this.mode; document.body.classList.toggle("fighting", this.mode === "fight"); } this.frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
     const unlock = () => { AUDIO.init(); AUDIO.prime(); AUDIO.on = SET.sound; if (AUDIO.ctx) AUDIO.wake(); if (!AUDIO.music && SET.sound && !["gate", "intro"].includes(this.mode)) AUDIO.startMusic(this.mode === "fight" ? "fight" : "menu"); };
     addEventListener("keydown", unlock); addEventListener("pointerdown", unlock); addEventListener("touchend", unlock); addEventListener("click", unlock); // iPhones only unlock audio on touchend/click
     addEventListener("keydown", (e) => this.key(e));
   },
-  applySettings() { if ($id("sMusic")) $id("sMusic").textContent = AUDIO.musicStatus(); $id("screen").classList.toggle("pixel", SET.pixel); $id("scan").classList.toggle("on", SET.scan); AUDIO.on = SET.sound; if (!SET.sound) AUDIO.stopMusic();
+  applySettings() { if ($id("sMusic")) $id("sMusic").textContent = AUDIO.musicStatus(); $id("screen").classList.toggle("pixel", SET.pixel); $id("scan").classList.toggle("on", SET.scan); document.body.classList.toggle("lite", PERF.lite); if ($id("sLite")) $id("sLite").textContent = PERF.lite ? "ON" : "OFF"; AUDIO.on = SET.sound; if (!SET.sound) AUDIO.stopMusic();
     $id("sSound").textContent = SET.sound ? "ON" : "OFF"; $id("sPixel").textContent = SET.pixel ? "ON" : "OFF"; $id("sScan").textContent = SET.scan ? "ON" : "OFF"; },
   screens(name) { ["title", "settings", "multi", "link", "sel", "diff", "press", "pause", "results"].forEach((s) => ($id(s).hidden = s !== name)); },
   setMusic(kind) { if (SET.sound && AUDIO.music && AUDIO.music.kind === "track") return AUDIO.trackLevel(kind); AUDIO.stopMusic(); if (SET.sound && AUDIO.ctx) AUDIO.startMusic(kind); },
@@ -6787,7 +6807,7 @@ const APP = {
   linkWaitAgain(me, them) { $id("resP").textContent = me && !them ? "Waiting for the other phone to choose Rematch\u2026" : them && !me ? "The other phone wants a rematch!" : $id("resP").textContent; },
   linkLost(msg) { this.storyFight = null; this.toLink(); },
   diffGo(d) { AUDIO.sfx("confirm"); this.diff = d; const me = this.picks[0]; const pool = ROSTER.filter((x) => x.ready && x.id !== me).map((x) => x.id).sort(() => Math.random() - 0.5).slice(0, TOWER_LEN); this.tower = { list: [...pool, "phage"], i: 0 }; this.picks[1] = this.tower.list[0]; this.startFight(towerStage(0)); },
-  setGo(k) { AUDIO.sfx("select"); if (k === "back") return this.toTitle(); SET[k] = !SET[k]; saveSet(); this.applySettings(); if (k === "sound" && SET.sound) { AUDIO.init(); AUDIO.prime(); this.setMusic("menu"); } },
+  setGo(k) { AUDIO.sfx("select"); if (k === "back") return this.toTitle(); if (k === "lite") { SET.lite = PERF.lite = !PERF.lite; saveSet(); return this.applySettings(); } SET[k] = !SET[k]; saveSet(); this.applySettings(); if (k === "sound" && SET.sound) { AUDIO.init(); AUDIO.prime(); this.setMusic("menu"); } },
   /* ---------- select ---------- */
   buildGrid() { $id("grid").innerHTML = ROSTER.map((r, i) => `<div class="tile ${r.ready ? "" : "lock"}" data-i="${i}" style="--c:${r.hex};background-image:url(${PORTRAITS[r.id]})">${r.ready ? "" : '<div class="soon">SOON</div>'}</div>`).join("");
     $id("grid").addEventListener("click", (e) => { const t = e.target.closest(".tile"); if (!t) return; const p = !this.locked[0] ? 0 : this.gameMode === "versus" && !this.locked[1] ? 1 : -1; if (p < 0) return;

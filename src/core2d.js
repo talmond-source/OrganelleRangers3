@@ -20,6 +20,10 @@ const rgba = (h, a) => { const [r, g, b] = hexRGB(h); return `rgba(${r},${g},${b
 const lighten = (h, k) => { const [r, g, b] = hexRGB(h); const f = (c) => Math.round(c + (255 - c) * k); return `rgb(${f(r)},${f(g)},${f(b)})`; };
 
 /* ---------------- the canvas view: world is in metres, x = 0 at the arena centre, y = 0 on the floor ---------------- */
+/* Performance mode: lighter effects for Edge on Xbox (on by default there; Settings > PERFORMANCE MODE; ?lite / ?full force it for testing) */
+const PERF = { auto: (() => { try { return /Xbox/i.test(navigator.userAgent); } catch (_) { return false; } })() };
+PERF.lite = (() => { try { const q = new URLSearchParams(location.search); if (q.has("full")) return false; if (q.has("lite")) return true; const s = JSON.parse(localStorage.getItem("orRangers3.settings")) || {}; return typeof s.lite === "boolean" ? s.lite : PERF.auto; } catch (_) { return PERF.auto; } })();
+const smoothQ = () => (PERF.lite ? "medium" : "high");
 const VIEW_W = 960, VIEW_H = 540, FLOOR_Y = 474;
 const VIEW = {
   init(host) {
@@ -97,7 +101,7 @@ function drawFrame(g, id, frame, x, y, face, o = {}) {
   if (o.rot) { const pv = (o.pivot ?? 0.95) * VIEW.S; g.translate(0, -pv); g.rotate(o.rot * face); g.translate(0, pv); }
   g.scale(dir * px, px);
   if (o.squash) g.scale(1, o.squash);
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = smoothQ();
   if (o.silhouette) { const c = silhouette(id, frame, o.silhouette, boss, which); g.drawImage(c, -cw / 2, -base); }
   else g.drawImage(sheet, sx, sy, cw, ch, -cw / 2, -base, cw, ch);
   if (o.flash > 0) { g.globalAlpha = Math.min(1, o.flash * 8); g.drawImage(silhouette(id, frame, "#ffffff", boss, which), -cw / 2, -base); }
@@ -115,7 +119,7 @@ function silhouette(id, frame, color, boss, which = "img") {
 /* ---------------- particles (same calls the move code uses) ---------------- */
 class Particles2D {
   constructor() { this.list = []; }
-  add(p) { p.t = 0; this.list.push(p); return p; }
+  add(p) { p.t = 0; if (PERF.lite && (this.list.length >= 80 || ((p.k === "streak" || p.k === "spark" || p.k === "puff") && (this.skip = !this.skip)))) return p; this.list.push(p); return p; }
   clear() { this.list = []; }
   spark(pos, color, size = 0.2, vel, life = 0.4) { return this.add({ k: "spark", x: pos.x, y: pos.y, vx: vel ? vel.x : 0, vy: vel ? vel.y : 0, size, color, life, drag: 2 }); }
   gather(pos, color, r = 1.1) { const a = Math.random() * TAU; return this.add({ k: "dot", x: pos.x + Math.cos(a) * r, y: pos.y + Math.sin(a) * r, vx: -Math.cos(a) * r / 0.22, vy: -Math.sin(a) * r / 0.22, size: 0.07, color, life: 0.22 }); }

@@ -41,11 +41,11 @@ function domCentered(g, img, M, frame, cx, cy, px, o = {}) {
 const _domBgC = {};
 function domBgSrc(id, im, w, h) {
   if (!PERF.lite || !im.naturalWidth) return im; let c = _domBgC[id];
-  if (!c) { c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height); _domBgC[id] = c; }
+  if (!c || ctxLost(c)) { for (const k in _domBgC) if (!k.startsWith("glow")) delete _domBgC[k]; c = cacheCanvas(Math.round(w), Math.round(h)); c._x.imageSmoothingQuality = "high"; c._x.drawImage(im, 0, 0, c.width, c.height); _domBgC[id] = c; }
   return c;
 }
 function domGlowSprite(col) {
-  const k = "glow" + col; if (_domBgC[k]) return _domBgC[k]; const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+  const k = "glow" + col; if (_domBgC[k] && !ctxLost(_domBgC[k])) return _domBgC[k]; const c = cacheCanvas(128, 128), x = c._x;
   const gl = x.createRadialGradient(64, 64, 6.4, 64, 64, 51.2); gl.addColorStop(0, rgba(col, 1)); gl.addColorStop(1, rgba(col, 0)); x.fillStyle = gl; x.fillRect(0, 0, 128, 128); return (_domBgC[k] = c);
 }
 function domBackground(g, id, t) {
@@ -125,8 +125,8 @@ function drawDNA(g, x0, x1, cy, o = {}) {
 /* a domain strip frame as a flat silhouette (cached), e.g. for shadow clones */
 const _domSil = {};
 function domSil(img, M, frame, col) {
-  const k = img.src.length + ":" + frame + ":" + col; if (_domSil[k]) return _domSil[k];
-  const [cw, ch] = M.cell, cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; const x = cv.getContext("2d");
+  const k = img.src.length + ":" + frame + ":" + col; if (_domSil[k] && !ctxLost(_domSil[k])) return _domSil[k];
+  const [cw, ch] = M.cell, cv = cacheCanvas(cw, ch), x = cv._x;
   x.drawImage(img, frame * cw, 0, cw, ch, 0, 0, cw, ch); x.globalCompositeOperation = "source-in"; x.fillStyle = col; x.fillRect(0, 0, cw, ch); return (_domSil[k] = cv);
 }
 /* a single RNA strand along a path: backbone plus one coloured base per letter (A red, U yellow, G green, C orange,

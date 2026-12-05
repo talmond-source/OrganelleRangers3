@@ -23,6 +23,10 @@ const lighten = (h, k) => { const [r, g, b] = hexRGB(h); const f = (c) => Math.r
 /* Performance mode: lighter effects for Edge on Xbox (on by default there; Settings > PERFORMANCE MODE; ?lite / ?full force it for testing) */
 const PERF = { auto: (() => { try { return /Xbox/i.test(navigator.userAgent); } catch (_) { return false; } })() };
 PERF.lite = (() => { try { const q = new URLSearchParams(location.search); if (q.has("full")) return false; if (q.has("lite")) return true; const s = JSON.parse(localStorage.getItem("orRangers3.settings")) || {}; return typeof s.lite === "boolean" ? s.lite : PERF.auto; } catch (_) { return PERF.auto; } })();
+/* a picture pre-drawn into its own canvas can be wiped when the browser runs short of graphics memory (Edge on Xbox does this);
+   such a canvas reports isContextLost() and gets drawn again. The corner tag gets "· gfx" so a wipe is visible when testing */
+const ctxLost = (c) => { const x = c && c._x; if (!(c && c._wiped) && !(x && x.isContextLost && x.isContextLost())) return false; const t = document.getElementById("buildTag"); if (t && !/gfx/.test(t.textContent)) t.textContent += " · gfx"; return true; };
+const cacheCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; c._x = c.getContext("2d"); const wipe = () => (c._wiped = true); c.addEventListener("contextlost", wipe); c.addEventListener("contextrestored", wipe); return c; }; // a restored canvas comes back blank
 const smoothQ = () => (PERF.lite ? "medium" : "high");
 const VIEW_W = 960, VIEW_H = 540, FLOOR_Y = 474;
 const VIEW = {
@@ -41,9 +45,9 @@ const VIEW = {
   },
   setStage(id) { this.bg = STAGE_ART[id] || STAGE_ART.environment; this.stageId = id; },
   bgCached(img) {
-    if (this._bgc && this._bgc.src === img) return this._bgc.c;
-    const h = FLOOR_Y + 40, w = Math.round(h * img.naturalWidth / img.naturalHeight), c = document.createElement("canvas"); c.width = w; c.height = Math.ceil(h);
-    const x = c.getContext("2d"); x.drawImage(img, 0, 0, w, h);
+    if (this._bgc && this._bgc.src === img && !ctxLost(this._bgc.c)) return this._bgc.c;
+    const h = FLOOR_Y + 40, w = Math.round(h * img.naturalWidth / img.naturalHeight), c = cacheCanvas(w, Math.ceil(h));
+    const x = c._x; x.drawImage(img, 0, 0, w, h);
     const sh = x.createLinearGradient(0, 20, 0, FLOOR_Y + 20); sh.addColorStop(0, "rgba(5,8,20,.55)"); sh.addColorStop(0.65, "rgba(5,8,20,.18)"); sh.addColorStop(1, "rgba(5,8,20,.45)"); x.fillStyle = sh; x.fillRect(0, 0, w, FLOOR_Y + 20);
     this._bgc = { src: img, c }; return c;
   },
@@ -109,9 +113,9 @@ function drawFrame(g, id, frame, x, y, face, o = {}) {
 }
 const _sil = {};
 function silhouette(id, frame, color, boss, which = "img") {
-  const k = id + ":" + which + ":" + frame + ":" + color; if (_sil[k]) return _sil[k];
+  const k = id + ":" + which + ":" + frame + ":" + color; if (_sil[k] && !ctxLost(_sil[k])) return _sil[k];
   const big = which === "sword", cw = boss ? SPRITE_META.phageCell[0] : big ? SPRITE_META.swordCell[0] : SPRITE_META.cell[0], ch = boss ? SPRITE_META.phageCell[1] : big ? SPRITE_META.swordCell[1] : SPRITE_META.cell[1];
-  const c = document.createElement("canvas"); c.width = cw; c.height = ch; const g = c.getContext("2d");
+  const c = cacheCanvas(cw, ch), g = c._x;
   g.drawImage(SPR[which][id], (frame % 4) * cw, Math.floor(frame / 4) * ch, cw, ch, 0, 0, cw, ch); g.globalCompositeOperation = "source-atop"; g.fillStyle = color; g.fillRect(0, 0, cw, ch);
   return (_sil[k] = c);
 }

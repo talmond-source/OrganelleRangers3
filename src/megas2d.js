@@ -30,20 +30,20 @@ const MEGA_IMG = {};
 for (const id in (typeof MEGA_DATA !== "undefined" ? MEGA_DATA : {})) { const im = new Image(); im.onload = () => { delete _megaCache[id]; }; im.src = MEGA_DATA[id]; MEGA_IMG[id] = im; }
 const MEGA_PX = 320;
 function megaArt(id) {
-  if (_megaCache[id]) return _megaCache[id];
+  if (_megaCache[id] && !ctxLost(_megaCache[id])) return _megaCache[id];
   const im = MEGA_IMG[id];
   if (im && im.complete && im.naturalWidth) {
     // fit the picture into a square, then add a dark rim so it reads against any background
     const c = document.createElement("canvas"); c.width = c.height = MEGA_PX; const g = c.getContext("2d"), k = Math.min(MEGA_PX / im.naturalWidth, MEGA_PX / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
     g.imageSmoothingQuality = "high"; g.drawImage(im, (MEGA_PX - w) / 2, (MEGA_PX - h) / 2, w, h);
-    const o = document.createElement("canvas"); o.width = o.height = MEGA_PX + 12; const q = o.getContext("2d");
+    const o = cacheCanvas(MEGA_PX + 12, MEGA_PX + 12), q = o._x;
     for (let a = 0; a < 16; a++) q.drawImage(c, 6 + Math.cos(a / 16 * TAU) * 3, 6 + Math.sin(a / 16 * TAU) * 3);
     q.globalCompositeOperation = "source-in"; q.fillStyle = "#07060c"; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = "source-over"; q.drawImage(c, 6, 6);
     o.photo = true; return (_megaCache[id] = o);
   }
   const c = document.createElement("canvas"); c.width = c.height = MEGA_RES; const g = c.getContext("2d"); (MEGA_ART[id] || MEGA_ART.nucleus)(g);
   // hard dark outline so the shape reads against any background
-  const o = document.createElement("canvas"); o.width = o.height = MEGA_RES + 8; const q = o.getContext("2d");
+  const o = cacheCanvas(MEGA_RES + 8, MEGA_RES + 8), q = o._x;
   for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, 2], [-2, 2], [2, -2]]) q.drawImage(c, 4 + dx, 4 + dy);
   q.globalCompositeOperation = "source-in"; q.fillStyle = "#07060c"; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = "source-over"; q.drawImage(c, 4, 4);
   return (_megaCache[id] = o);

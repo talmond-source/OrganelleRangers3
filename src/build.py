@@ -134,7 +134,8 @@ def crm_src(name):
         t = t.replace("ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alpha; ctx.translate(Math.round(x), Math.round(y)); ctx.scale(face * sc, sc); ctx.drawImage(art, -64, -102); ctx.restore();", "ctx.save(); ctx.imageSmoothingEnabled = !!art.hr; ctx.imageSmoothingQuality = 'high'; ctx.globalAlpha = alpha; ctx.translate(Math.round(x), Math.round(y)); ctx.scale(face * sc, sc); ctx.drawImage(art, -64, -102, 128, 112); ctx.restore();")
     if name == 'missions':
         t = t.replace(".id='answers'", ".id='crm-answers'").replace(".id='feedback'", ".id='crm-feedback'").replace(".id='scanContinue'", ".id='crm-scanContinue'")
-        t = t.replace("const P=parent!==self?parent:null,k=MISSION_ART[key];const A=P&&(P.QUIZ_ART||P.eval('typeof QUIZ_ART!==\"undefined\"?QUIZ_ART:null'));", "const k=MISSION_ART[key];const A=typeof QUIZ_ART!=='undefined'?QUIZ_ART:null;")
+        t = t.replace("const P=parent!==self?parent:null,k=MISSION_ART[key];const A=P&&(P.QUIZ_ART||P.eval('typeof QUIZ_ART!==\"undefined\"?QUIZ_ART:null'));", "const k=MISSION_ART[key];const A=typeof QUIZ_ART!=='undefined'?QUIZ_ART:null;").replace("url=new URL(A[k],P.location.href).href", "url=new URL(A[k],location.href).href")
+        assert 'P.location' not in t and 'parent!==self' not in t, 'mission questions would fall back to the old drawn diagrams instead of the rebuilt quiz pictures'
     return t
 crm_pre = ("const CRROOT=document.getElementById('crm');const EMBED=true;const ASSETS=%s;const SPRITE_META=%s;\n" % (json.dumps(crm_assets), open('crm/sprite-meta.json').read().strip()) +
   "const $=(()=>{const stub={};return id=>document.getElementById('crm-'+id)||stub[id]||(stub[id]=(/Art$|^game$|^portrait$/.test(id)?Object.assign(document.createElement('canvas'),{width:640,height:360}):document.createElement('div')));})();\n")

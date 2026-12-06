@@ -38,6 +38,30 @@ async function loadMissionArt() {
   })();
   return enemyArt;
 }
+/* Top-down missions (Ring Defense, Detox Spray): the Ranger's own top-down sheet (crm/art/ID-td.webp, 4x4 cells of 160px:
+   rows face down, up, right; row 4 = firing down / up / right and a dash) and a painted floor (crm/art/ID-floor.webp). */
+async function loadTopDown(id) {
+  try { if (ASSETS[id + '-td'] && !TDART[id]) TDART[id] = await readImage(ASSETS[id + '-td']); } catch (_) {}
+  try { if (ASSETS[id + '-floor'] && !TDFLOOR[id]) TDFLOOR[id] = await readImage(ASSETS[id + '-floor']); } catch (_) {}
+}
+const plainTdRanger = tdRanger;
+tdRanger = function (x, y, face, frame, sc, alpha = 1) {
+  const sh = world && world.shooter, art = TDART[ranger.id], p = sh && sh.p;
+  if (!art || !p || ![SHOOTERS.mito, SHOOTERS.smoother, SHOOTERS.lysosome].includes(sh.def)) return plainTdRanger(x, y, face, frame, sc, alpha);
+  // he faces the way he last moved; while spraying, the way he sprays; a punch lands left or right (the hit test is sideways)
+  if (p._lx !== undefined) { const dx = p.x - p._lx, dy = p.y - p._ly; if (Math.hypot(dx, dy) > .15) p._d = Math.abs(dx) > Math.abs(dy) * 1.1 ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'); }
+  p._lx = p.x; p._ly = p.y;
+  let d = p._d || 'd';
+  if (frame === 13 && p.dir) { const [vx, vy] = p.dir; d = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'r' : 'l') : (vy > 0 ? 'd' : 'u'); }
+  const punch = frame >= 4 && frame <= 7; if (punch) d = face > 0 ? 'r' : 'l';
+  const row = d === 'd' ? 0 : d === 'u' ? 1 : 2; let r = row, col;
+  if (frame === 13) { r = 3; col = row; } else if (frame === 11) { r = 3; col = 3; } else if (punch) col = 3; else if (frame === 0) col = 0; else col = [1, 0, 2, 0][Math.floor(p.walk || 0) % 4];
+  const k = sc * .62, g = ctx; g.fillStyle = '#03060c77'; g.beginPath(); g.ellipse(x, y + 1, 30 * sc, 8 * sc, 0, 0, 7); g.fill();
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.globalAlpha = alpha; g.translate(x, y); if (d === 'l') g.scale(-1, 1);
+  g.drawImage(art, col * 160, r * 160, 160, 160, -80 * k, -150 * k, 160 * k, 160 * k); g.restore();
+};
+const plainTdFloor = tdFloor;
+tdFloor = function (c0, c1, speck) { const f = ranger && TDFLOOR[ranger.id]; if (f) { ctx.drawImage(f, 0, 0, W, H); return; } return plainTdFloor(c0, c1, speck); };
 /* the mission's room: its Ranger's Domain painting when there is one */
 async function roomFor(id) {
   try { if (typeof domainArt === 'function') await domainArt(id); const im = DOMAIN_IMG[id] && DOMAIN_IMG[id].bg; if (im && im.naturalWidth) return roomStrip(im); } catch (_) {}
@@ -87,7 +111,7 @@ return {
     const i = RANGERS.findIndex((r) => r.id === o.mission); if (i < 0) { o.done && o.done({ type: 'error' }); return; }
     HOST.o = o; HOST.sent = false; HOST.rating = false;
     try { if (typeof AUDIO !== 'undefined') { if (AUDIO.ctx) audioContext = AUDIO.ctx; muted = !AUDIO.on; } } catch (_) {}
-    await loadMissionArt(); HOST.room = await roomFor(o.mission);
+    await loadMissionArt(); await loadTopDown(o.mission); HOST.room = await roomFor(o.mission);
     selected = i; ranger = RANGERS[i]; profile.name = o.name || 'Ranger';
     run = { id: Date.now(), seconds: 0, answers: [], retries: 0, score: 0 };
     $('screen').hidden = false; CRROOT.classList.add('playing'); last = performance.now();

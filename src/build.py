@@ -114,6 +114,7 @@ js = "\n".join(open(f).read() for f in ['data.js'] + ([] if STUDENT else ['nativ
 crm_assets = {}
 for f in sorted(os.listdir('crm/art')):
     if f.endswith('.png'): crm_assets[f[:-4]] = put('crm', f[:-4], open('crm/art/' + f, 'rb').read(), 'png')
+    elif f.endswith('.webp'): crm_assets[f[:-5]] = put('crm', f[:-5], open('crm/art/' + f, 'rb').read(), 'webp')   # top-down Rangers (NAME-td) and painted top-down floors (NAME-floor)
 # the code blocks of Cell Rescue's built page, in its order (levels = every zone style; engine = engine, controllers, intro)
 CRM_FILES = ['campaigns', 'questions', 'diagrams', 'molecules', 'levels', 'missions', 'engine']
 def crm_src(name):
@@ -135,9 +136,15 @@ def crm_src(name):
     if name == 'missions':
         t = t.replace(".id='answers'", ".id='crm-answers'").replace(".id='feedback'", ".id='crm-feedback'").replace(".id='scanContinue'", ".id='crm-scanContinue'")
         t = t.replace("const P=parent!==self?parent:null,k=MISSION_ART[key];const A=P&&(P.QUIZ_ART||P.eval('typeof QUIZ_ART!==\"undefined\"?QUIZ_ART:null'));", "const k=MISSION_ART[key];const A=typeof QUIZ_ART!=='undefined'?QUIZ_ART:null;").replace("url=new URL(A[k],P.location.href).href", "url=new URL(A[k],location.href).href")
+        pass
+    if name == 'levels':
+        a = "function cristae(){const g=ctx;"
+        assert a in t, 'mito floor hook'
+        t = t.replace(a, a + "if(TDFLOOR.mito){g.drawImage(TDFLOOR.mito,0,0,W,H);return;}")
+    if name == 'missions':
         assert 'P.location' not in t and 'parent!==self' not in t, 'mission questions would fall back to the old drawn diagrams instead of the rebuilt quiz pictures'
     return t
-crm_pre = ("const CRROOT=document.getElementById('crm');const EMBED=true;const ASSETS=%s;const SPRITE_META=%s;\n" % (json.dumps(crm_assets), open('crm/sprite-meta.json').read().strip()) +
+crm_pre = ("const CRROOT=document.getElementById('crm');const EMBED=true;const TDART={},TDFLOOR={};const ASSETS=%s;const SPRITE_META=%s;\n" % (json.dumps(crm_assets), open('crm/sprite-meta.json').read().strip()) +
   "const $=(()=>{const stub={};return id=>document.getElementById('crm-'+id)||stub[id]||(stub[id]=(/Art$|^game$|^portrait$/.test(id)?Object.assign(document.createElement('canvas'),{width:640,height:360}):document.createElement('div')));})();\n")
 js += '\nfunction CRM_BOOT(SPRITE_META_OR3){\n' + crm_pre + '\n'.join(crm_src(n) for n in CRM_FILES) + '\n' + open('crm/host.js').read() + '\n}\nlet CRM = null;\n'
 js += '\nAPP.init();\n'

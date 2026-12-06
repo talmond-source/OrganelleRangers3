@@ -62,7 +62,7 @@ if not STUDENT:
  {P}.bases #crm-basePad{{display:block;position:absolute;inset:0}}
  {P}.bases .gba .base{{position:absolute;width:34%;height:23.2%;border-radius:50%;background:var(--c)!important;color:#08101c;font-size:min(10vw,44px);box-shadow:0 7px 0 rgba(0,0,0,.5),inset 0 -6px 0 rgba(0,0,0,.2)!important;border:3px solid #ffffff55}}
  {P}.bases .gba .base.on,{P}.bases .gba .base:active{{background:var(--c)!important;filter:brightness(1.25);transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.5)!important}}
- {P}.bases .bc{{--c:#ffc83d;left:33%;top:22.9%}} {P}.bases .bg{{--c:#4aa8ff;left:3%;top:43.4%}} {P}.bases .bt{{--c:#ff5d78;left:63%;top:43.4%}} {P}.bases .ba{{--c:#3ddc84;left:33%;top:63.9%}}
+ {P}.bases .bg{{--c:#4aa8ff;left:33%;top:22.9%}} {P}.bases .bt{{--c:#ff5d78;left:3%;top:43.4%}} {P}.bases .bc{{--c:#ffc83d;left:63%;top:43.4%}} {P}.bases .ba{{--c:#3ddc84;left:33%;top:63.9%}}
  {P}.bases #crm-basePad .pairs{{position:absolute;left:0;right:0;top:90%;text-align:center;font:12px var(--px);color:#ffe9a8}}
 }}""")
 head = head.replace('</style>', crm_css + '\n</style>', 1)

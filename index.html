@@ -611,7 +611,7 @@ body.lite .logo2,body.lite .logo2 .lgw,body.lite .logo2 .l1,body.lite .logo2 .l2
       </div>
       <!-- pause -->
       <div class="menu res" id="pause" hidden><div class="card"><h2>PAUSED</h2><div class="mlist" id="pauseList" style="margin:0 auto"><button class="mbtn" data-p="resume">RESUME</button><button class="mbtn" data-p="dummy">TRAINING DUMMY: <small id="dumMode"></small></button><button class="mbtn" data-p="moves">MOVE LIST</button><button class="mbtn" data-p="select">CHARACTER SELECT</button><button class="mbtn" data-p="menu">MAIN MENU</button></div></div></div>
-      <div id="buildTag">v48</div>
+      <div id="buildTag">v49</div>
       <div id="netWait" hidden>WAITING FOR THE OTHER PHONE…</div>
       <!-- story mode ("Hijacked"): story2d.js -->
       <div id="story" hidden>
@@ -6400,7 +6400,7 @@ function missionControls(M, info) {
     </div></div>`;
 }
 /* the missions already moved from Cell Rescue's frame into the page (crm/), in story order (every device: keyboard, controller, touch) */
-const NATIVE_MISSIONS = ["nucleus", "rna", "ribosome", "rougher", "golgi", "membrane", "cytoplasm", "mito", "atp", "smoother"];
+const NATIVE_MISSIONS = ["nucleus", "rna", "ribosome", "rougher", "golgi", "membrane", "cytoplasm", "mito", "atp", "smoother", "dna", "mitosis", "crispr"];
 const missionNative = (M) => typeof CRM_BOOT === "function" && !new URLSearchParams(location.search).has("frame") && NATIVE_MISSIONS.includes(M.cr);
 const SM = {
   S: null, active: false, wait: null, busy: false, keyNav: null, gen: 0,

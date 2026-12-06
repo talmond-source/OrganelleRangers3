@@ -68,7 +68,7 @@ function missionControls(M, info) {
     </div></div>`;
 }
 /* the missions already moved from Cell Rescue's frame into the page (crm/), in story order (every device: keyboard, controller, touch) */
-const NATIVE_MISSIONS = ["nucleus", "rna", "ribosome", "rougher", "golgi", "membrane", "cytoplasm", "mito", "atp", "smoother"];
+const NATIVE_MISSIONS = ["nucleus", "rna", "ribosome", "rougher", "golgi", "membrane", "cytoplasm", "mito", "atp", "smoother", "dna", "mitosis", "crispr"];
 const missionNative = (M) => typeof CRM_BOOT === "function" && !new URLSearchParams(location.search).has("frame") && NATIVE_MISSIONS.includes(M.cr);
 const SM = {
   S: null, active: false, wait: null, busy: false, keyNav: null, gen: 0,

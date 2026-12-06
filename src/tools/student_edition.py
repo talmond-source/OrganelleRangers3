@@ -90,10 +90,16 @@ def page(html):
     html = must(html, 'PRESS ENTER OR TAP', 'PRESS ENTER OR CLICK', 2)
     html = must(html, 'MUSIC: STARTS AFTER YOUR FIRST TAP', 'MUSIC: STARTS AFTER YOUR FIRST CLICK')
     html = must(html, 'TAP AGAIN TO ERASE THIS PROGRESS', 'CLICK AGAIN TO ERASE THIS PROGRESS')
+    # the Cell Rescue missions played inside the page (crm/): never touch mode, no on-screen controller, mouse/keyboard wording
+    html = must(html, 'function setTouch(on){', 'function setTouch(on){on=false;')
+    html = cut_element(html, '<div id="crm-mobile"')
+    html = strip_styles(html, CRM_TOUCHY.search)
+    for a, b in MISSION_WORDS: html = html.replace(a, b)
     return html
 
 
 # ---------- the Cell Rescue missions page ----------
+CRM_TOUCHY = re.compile(r'#crm\.touch|#crm-mobile|#crm-dpad|#crm-basePad|#crm \.(gba|sh|shL|faces|face|fy|fx|fb|fa|pills|pill)\b')
 MISSION_TOUCHY = re.compile(r'body\.touch')
 
 MISSION_WORDS = [  # (text in the Cell Rescue source, what students see instead)

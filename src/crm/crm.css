@@ -1,0 +1,122 @@
+/* ---- Cell Rescue missions played in the page (crm/host.js) ----
+   Desktop / controller: the 16:9 game with the controls key down the right side (like the mission frame had).
+   Touchscreen, upright: the game across the top, the controller drawing (pad/mission.png) filling the rest.
+   Touchscreen, sideways: the game in the middle, D-pad and buttons over the left and right edges.
+   The controls themselves are Cell Rescue's own (#crm-mobile), so every mission keeps its exact buttons. */
+#crm{position:absolute;inset:0;font-family:var(--ui);color:var(--text);--key:150px}
+#crm-screen{position:absolute;top:0;bottom:0;left:0;right:var(--key);margin:auto;width:min(calc(100% - var(--key)),calc(100vh*16/9),calc(100dvh*16/9));height:auto;aspect-ratio:16/9;overflow:hidden;background:#07060c;container-type:inline-size}
+#crm-game{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}
+#crm-hud{position:absolute;top:0;left:0;right:0;padding:1.2cqw 1.8cqw 2.6cqw;display:flex;gap:2cqw;justify-content:space-between;pointer-events:none;background:linear-gradient(rgba(7,6,12,.88),rgba(7,6,12,0));font:700 1.6cqw var(--ui);text-shadow:0 .15cqw #000}
+#crm-rangerName{font:400 1.1cqw var(--px);color:var(--gold)}
+#crm-health{width:16cqw;height:.9cqw;background:#3a1828;border:.15cqw solid #fff;margin:.5cqw 0}#crm-health i{display:block;height:100%;background:#5be37a}
+#crm-energy{display:block;margin-top:.3cqw;color:var(--mute)}
+#crm-objective{text-align:right;max-width:50%;color:#fff}
+#crm-toast{position:absolute;left:50%;top:7.4cqw;transform:translateX(-50%);max-width:70%;padding:.7cqw 1.4cqw;background:rgba(8,6,16,.92);border:.25cqw solid var(--gold);font:700 1.4cqw/1.25 var(--ui);color:#fff;text-align:center;pointer-events:none;z-index:4}
+#crm-speech{position:absolute;left:8cqw;right:8cqw;bottom:2.4cqw;z-index:5;display:flex;gap:1.6cqw;align-items:center;padding:1.2cqw 1.8cqw;background:rgba(8,6,16,.94);border:.3cqw solid var(--gold)}
+#crm-portrait{width:7.2cqw;height:8.8cqw;flex:none;background:#1b1630;border:.2cqw solid #3a3058}
+#crm-speechText{flex:1;min-width:0}
+#crm-speaker{font:400 1.1cqw var(--px);color:var(--gold)}
+#crm-line{margin:.6cqw 0 .4cqw;font:700 2.1cqw/1.35 var(--ui);color:#fff}#crm-lineRest{visibility:hidden}
+#crm-next{float:right;font:400 .95cqw var(--px);color:var(--mute);background:#16122a;border:.18cqw solid #3a3058;padding:.6cqw .9cqw;cursor:pointer}
+#crm-next:hover,#crm-next:focus-visible{color:#fff;border-color:var(--gold);outline:0}
+#crm .crmOv{position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:2cqw;background:rgba(5,4,10,.84)}
+#crm .crmPanel{width:min(60cqw,100%);max-height:100%;overflow:auto;background:rgba(10,8,18,.96);border:.3cqw solid var(--gold);padding:2.2cqw 2.6cqw;box-sizing:border-box}
+#crm .crmPanel .eyebrow{font:400 1cqw var(--px);color:var(--gold);letter-spacing:.05em;margin-bottom:.8cqw}
+#crm .crmPanel h2{margin:0 0 .6cqw;font:400 3.6cqw/1 var(--bn);letter-spacing:.04em;color:#fff}
+#crm .crmPanel p{margin:0 0 1cqw;font:700 1.8cqw/1.35 var(--ui)}
+#crm .crmPanel .row{display:flex;gap:1cqw;flex-wrap:wrap;margin-top:1.2cqw}
+#crm .crmPanel button{font:700 1.75cqw var(--ui);color:#fff;background:#16122a;border:.22cqw solid #3a3058;padding:.8cqw 1.4cqw;cursor:pointer}
+#crm .crmPanel button:hover,#crm .crmPanel button:focus-visible{border-color:var(--gold);outline:0;box-shadow:0 0 0 .2cqw var(--gold)}
+#crm .crmPanel button.primary{background:#3a2a06;border-color:var(--gold)}
+#crm #crm-choices{display:grid;gap:.8cqw;margin:1cqw 0}
+#crm .crmOv.full{padding:1.4cqw}
+#crm .crmPanel.scan{width:min(70cqw,100%);padding:1.4cqw 2cqw}
+#crm .crmPanel.scan h2{font-size:2.6cqw}
+#crm canvas.diagram{width:auto;max-width:100%;height:20cqw;display:block;margin:0 auto;background:#fff;border:.25cqw solid #3a3058}
+#crm p.question{font:700 2.1cqw/1.3 var(--ui);color:#fff;margin:1cqw 0 .6cqw}
+#crm .answers{display:flex;flex-direction:column;gap:.7cqw}
+#crm button.answer{display:flex;align-items:center;gap:1cqw;text-align:left;font:700 1.75cqw/1.2 var(--ui);padding:.8cqw 1cqw}
+#crm button.answer .key{flex:none;width:2.4cqw;height:2.4cqw;display:grid;place-items:center;font:400 1cqw var(--px);background:#2c2546;color:var(--gold)}
+#crm button.answer.bad{border-color:var(--red);background:#3a1218;opacity:.75}
+#crm button.answer.good{border-color:#5be37a;background:#123a20}
+#crm .feedback{margin-top:1cqw;padding:1cqw 1.2cqw;border-left:.4cqw solid var(--mute);background:#120f1d;font:700 1.6cqw/1.35 var(--ui)}
+#crm .feedback p{margin:0}#crm .feedback.hit{border-color:#5be37a}#crm .feedback.miss{border-color:var(--red)}
+#crm kbd{font:400 .9cqw var(--px);color:var(--gold);background:#2c2546;padding:.2cqw .4cqw}
+/* controller: the highlighted choice has to be obvious from the couch */
+#crm.pad .crmPanel button.padsel,#crm.pad .crmPanel button:focus{border-color:var(--gold);outline:0;box-shadow:0 0 0 .3cqw var(--gold),0 0 2cqw -.2cqw var(--gold);background:#221b3d}
+#crm.pad button.answer.padsel .key{background:var(--gold);color:#1a1000}
+#crm.pad .answers:has(.padsel) .answer:not(.padsel):not(.good){opacity:.62}
+/* the controls key down the right side (keyboard or controller, whichever was used last) */
+#crm-padControls{position:absolute;top:0;right:0;bottom:0;width:var(--key);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:12px;background:#0d0b19;border-left:2px solid #2a2550;font:700 15px var(--ui);color:#cfe4f0}
+#crm-padControls span{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#crm-padControls .pkT{font:400 9px var(--px);color:#9d8fe0;letter-spacing:1px;margin-bottom:4px;text-align:center}
+#crm .pb{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;font:700 13px system-ui;color:#fff;box-sizing:border-box}
+#crm .pb.a{background:#3bb54a}#crm .pb.b{background:#e0453a}#crm .pb.x{background:#2f7fe0}#crm .pb.y{background:#e8b923;color:#1a1000}
+#crm .pb.rb,#crm .pb.ls{background:#46546e;border-radius:7px;font-size:10px;min-width:44px}
+#crm-padControls.kbd .pb{background:#2b2644;color:#fff;border:1px solid #4a4370}
+/* ---- touchscreens ---- */
+#crm-mobile{display:none}
+#crm.touch{--key:0px}
+#crm.touch #crm-padControls{display:none}
+#crm.touch.playing #crm-mobile{display:block}
+#crm .gba{position:relative;user-select:none;-webkit-user-select:none;touch-action:none;background:#0d0b19}
+#crm .gba button{touch-action:none;-webkit-tap-highlight-color:transparent;font-family:var(--px);border:0;cursor:pointer;color:#efeaff;display:grid;place-items:center;align-content:center;gap:3px;line-height:1}
+#crm .gba small{font:700 9px/1 var(--ui);letter-spacing:.08em;opacity:.85}
+#crm .gba button.on,#crm .gba button:active{filter:brightness(1.35);transform:translateY(2px)}
+#crm .sh{position:absolute;top:14px;height:34px;padding:0 16px;border-radius:12px 12px 6px 6px;background:linear-gradient(#5d55b8,#3e358e);box-shadow:0 4px #241c5c;font-size:13px}
+#crm .shL{left:12px}
+#crm-dpad{position:absolute;left:6%;top:52%;width:min(40vw,190px);aspect-ratio:1;translate:0 -42%;touch-action:none}
+#crm-dpad i,#crm-dpad b{position:absolute;background:#2c2a4a;box-shadow:inset 0 2px #ffffff30,0 4px #0007}
+#crm-dpad i{outline:1px solid #8a83d855;outline-offset:-1px}
+#crm-dpad .du,#crm-dpad .dd{left:33.3%;width:33.4%;height:36%}#crm-dpad .du{top:0;border-radius:8px 8px 0 0}#crm-dpad .dd{bottom:0;border-radius:0 0 8px 8px}
+#crm-dpad .dl,#crm-dpad .dr{top:33.3%;height:33.4%;width:36%}#crm-dpad .dl{left:0;border-radius:8px 0 0 8px}#crm-dpad .dr{right:0;border-radius:0 8px 8px 0}
+#crm-dpad b{left:33%;top:33%;width:34%;height:34%;box-shadow:none}
+#crm-dpad i.on{background:#5a57a0}
+#crm .faces{position:absolute;right:4%;top:52%;width:min(48vw,220px);aspect-ratio:1;translate:0 -42%}
+#crm .face{position:absolute;width:40%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8aa8,#c2185b 70%);box-shadow:0 5px #6d0d34,inset 0 -3px #0003;font-size:clamp(16px,5vw,22px)}
+#crm .fy{left:30%;top:0}#crm .fx{left:0;top:30%}#crm .fb{right:0;top:30%}#crm .fa{left:30%;bottom:0}
+#crm .pills{position:absolute;left:50%;top:14px;translate:-50% 0;display:flex;gap:14px}
+#crm .pill{width:68px;height:30px;border-radius:15px;background:#221d3d;box-shadow:0 3px #110d24;font-size:8px}
+#crm-basePad{display:none}
+/* upright: the game across the top, the controller below it, text and questions in big type */
+@media (orientation:portrait){
+ #crm.touch.playing{--deck:calc(100dvh - 100vw*9/16 - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+ #crm.touch #crm-screen{left:0;right:0;top:0;bottom:auto;margin:0;width:100%}
+ #crm.touch.playing #crm-mobile{position:absolute;left:0;right:0;bottom:0;height:var(--deck);display:flex;align-items:center;justify-content:center;overflow:hidden;container-type:size;background:#000}
+ #crm.touch .gba{flex:none;height:100%;width:100%}
+ #crm.touch.talking #crm-mobile{visibility:hidden}
+ #crm.touch #crm-speech{position:fixed;left:3vw;right:3vw;top:calc(100vw*9/16 + env(safe-area-inset-top,0px) + 3vw);bottom:auto;padding:3vw 3.6vw;gap:3vw;border-width:.6vw;align-items:flex-start}
+ #crm.touch #crm-portrait{width:16vw;height:19.5vw}
+ #crm.touch #crm-speaker{font-size:2.6vw}
+ #crm.touch #crm-line{font-size:4.6vw}
+ #crm.touch #crm-next{font-size:2.4vw;padding:2vw 2.6vw;margin-top:2vw}
+ #crm.touch #crm-toast{font-size:3.4vw;top:2vw;max-width:90%}
+ #crm.touch #crm-hud{font-size:3vw;padding:1.4vw 2vw 4vw}
+ #crm.touch #crm-rangerName{font-size:2.2vw}
+ #crm.touch .crmOv{position:fixed;inset:0;z-index:30;padding:4vw 3vw;overflow:auto;place-items:start center}
+ #crm.touch .crmPanel,#crm.touch .crmPanel.scan{width:100%;padding:4vw;border-width:.6vw;max-height:none}
+ #crm.touch .crmPanel .eyebrow{font-size:2.4vw}
+ #crm.touch .crmPanel h2{font-size:8vw}
+ #crm.touch .crmPanel.scan h2{font-size:5.6vw}
+ #crm.touch .crmPanel p,#crm.touch p.question{font-size:4.6vw}
+ #crm.touch canvas.diagram{width:100%;height:auto}
+ #crm.touch .crmPanel button,#crm.touch button.answer{font-size:4.4vw;padding:3.4vw 3vw;border-width:.5vw;min-height:13vw}
+ #crm.touch button.answer .key{width:7vw;height:7vw;font-size:2.6vw}
+ #crm.touch .feedback{font-size:4vw;padding:3vw}
+}
+/* sideways: the game in the middle, the controls over the edges */
+@media (orientation:landscape){
+ #crm.touch #crm-screen{left:0;right:0;width:min(100%,calc(100dvh*16/9))}
+ #crm.touch.playing #crm-mobile{position:absolute;inset:0;pointer-events:none;z-index:5}
+ #crm.touch .gba{position:absolute;inset:0;background:none}
+ #crm.touch .gba>*{pointer-events:auto}
+ #crm.touch #crm-dpad{left:3%;top:auto;bottom:6%;translate:0 0;width:min(40vh,180px);opacity:.85}
+ #crm.touch #crm-dpad i,#crm.touch #crm-dpad b{background:#3a3666cc}
+ #crm.touch .faces{right:3%;top:auto;bottom:5%;translate:0 0;width:min(44vh,200px);opacity:.85}
+ #crm.touch .sh{top:auto;bottom:calc(6% + min(40vh,180px) + 12px);left:3%;opacity:.85}
+ #crm.touch .pills{top:auto;bottom:6px;opacity:.8}
+ #crm.touch.talking #crm-mobile{display:none!important}
+ #crm.touch .crmOv{position:fixed;z-index:30;overflow:auto}
+}
+@media (orientation:landscape){#crm.touch.wheel #crm-dpad,#crm.touch.wheel .faces,#crm.touch.wheel .sh{display:none!important}}   /* missions played by touching the picture: sideways the buttons would cover it; upright they stay and work too (arrows move, B/A confirm and fire) */
+/*PADART*/

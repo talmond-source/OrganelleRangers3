@@ -67,6 +67,9 @@ function missionControls(M, info) {
       <span class="k"></span><span class="sub">Aiming missions: stick to aim, ${P("A")} to fire, ${P("B")} to use.</span>
     </div></div>`;
 }
+/* the missions already moved from Cell Rescue's frame into the page (crm/), in story order (every device: keyboard, controller, touch) */
+const NATIVE_MISSIONS = ["nucleus", "rna", "ribosome", "rougher"];
+const missionNative = (M) => typeof CRM_BOOT === "function" && !new URLSearchParams(location.search).has("frame") && NATIVE_MISSIONS.includes(M.cr);
 const SM = {
   S: null, active: false, wait: null, busy: false, keyNav: null, gen: 0,
   load() { try { this.S = JSON.parse(localStorage.getItem(SM_KEY) || "null"); } catch (_) { this.S = null; } },
@@ -244,14 +247,23 @@ const SM = {
     const S = this.S, M = ch.mission, box = this.el("smMission");
     const r = await new Promise((res) => {
       this.show(null); this.keyNav = null; APP.mode = "mission"; APP.setMusic("mission");
+      const cards = $id("cards"), was = cards.innerHTML; cards.innerHTML = missionControls(M, BYID[M.cr]); // the mission's buttons in the Move List panel while it plays
+      const done = (d) => { if (d.stars) { S.stars = S.stars || {}; S.stars[S.ch] = Math.max(S.stars[S.ch] || 0, d.stars); } (d.answers || []).forEach((a) => this.record({ ch: S.ch, kind: "mission", q: a.question, right: !!a.correct, tries: a.correct ? 0 : 1, solved: true }, {})); };
+      // missions moved into the page run here, drawn with OR3's sprites and rooms (crm/host.js); the rest still open Cell Rescue in a frame
+      if (missionNative(M)) {
+        const end = (v) => { this.missionEnd = null; box.hidden = true; cards.innerHTML = was; APP.mode = "story"; this.music(); res(v); };
+        box.hidden = false; this.missionEnd = () => CRM && CRM.quit();
+        if (!CRM) CRM = CRM_BOOT(SPRITE_META);
+        CRM.start({ mission: M.cr, zone: M.zone, name: S.name || "Ranger", done: (d) => { if (d.type === "done") { done(d); end("done"); } else end("quit"); } });
+        return;
+      }
       const f = document.createElement("iframe"); f.title = "Cell Rescue mission"; f.setAttribute("allow", "gamepad; autoplay; fullscreen");
       f.src = "mission/index.html?" + new URLSearchParams({ mission: M.cr, zone: M.zone, name: S.name || "Ranger" });
-      box.replaceChildren(f); box.hidden = false;
-      const cards = $id("cards"), was = cards.innerHTML; cards.innerHTML = missionControls(M, BYID[M.cr]); // the mission's buttons in the Move List panel while it plays
-      const end = (v) => { removeEventListener("message", on); this.missionEnd = null; box.hidden = true; box.replaceChildren(); cards.innerHTML = was; APP.mode = "story"; this.music(); res(v); };
+      box.append(f); box.hidden = false;
+      const end = (v) => { removeEventListener("message", on); this.missionEnd = null; box.hidden = true; f.remove(); cards.innerHTML = was; APP.mode = "story"; this.music(); res(v); };
       const on = (e) => { const d = e.data || {}; if (d.source !== "cell-rescue" || e.source !== f.contentWindow) return;
         if (d.type === "ready") { try { f.focus(); f.contentWindow.focus(); } catch (_) {} }
-        else if (d.type === "done") { if (d.stars) { S.stars = S.stars || {}; S.stars[S.ch] = Math.max(S.stars[S.ch] || 0, d.stars); } (d.answers || []).forEach((a) => this.record({ ch: S.ch, kind: "mission", q: a.question, right: !!a.correct, tries: a.correct ? 0 : 1, solved: true }, {})); end("done"); }
+        else if (d.type === "done") { done(d); end("done"); }
         else if (d.type === "quit" || d.type === "error") end("quit"); };
       addEventListener("message", on); this.missionEnd = () => end("quit");
     });

@@ -109,7 +109,22 @@
         <div class="sp" id="smEnd" hidden><div class="card smcard"><h2>THE CELL IS SAFE!</h2><p>You finished <b>Hijacked</b>. Questions right on the first try:</p><div id="smEndScore"></div><p id="smEndPct"></p>
           <div class="smrow"><button class="mbtn" id="smEndCard">DOWNLOAD REPORT CARD (PDF)</button><button class="mbtn" id="smEndMap">STORY MAP</button></div></div></div>
       </div>
-      <div id="smMission" hidden></div>
+      <div id="smMission" hidden>
+        <!-- a Cell Rescue mission played inside the page (crm/host.js); missions not yet moved over still open mission/index.html in a frame here -->
+        <div id="crm"><section id="crm-screen" hidden><canvas id="crm-game" width="960" height="540" tabindex="0" aria-label="Mission"></canvas>
+          <div id="crm-hud"><div><strong id="crm-rangerName"></strong><div id="crm-health" hidden><i></i></div><span id="crm-energy"></span></div><div id="crm-objective"></div></div>
+          <div id="crm-toast" hidden></div>
+          <section id="crm-speech" hidden><canvas id="crm-portrait" width="72" height="88"></canvas><div id="crm-speechText"><div id="crm-speaker"></div><p id="crm-line"><span id="crm-lineShown"></span><span id="crm-lineRest" aria-hidden="true"></span></p><button id="crm-next">Continue ↵</button></div></section>
+          <div id="crm-overlay" class="crmOv" hidden><div class="crmPanel" id="crm-panel"><div id="crm-modalTag" class="eyebrow"></div><h2 id="crm-modalTitle"></h2><p id="crm-modalText"></p><div id="crm-choices"></div><div class="row" id="crm-modalActions"></div></div></div>
+        </section><div id="crm-padControls"></div>
+        <div id="crm-mobile"><div class="gba">
+          <button class="sh shL" data-key="KeyC">L<small>DODGE</small></button>
+          <div id="crm-dpad" aria-label="Direction pad"><i class="du"></i><i class="dd"></i><i class="dl"></i><i class="dr"></i><b></b></div>
+          <div class="pills"><button class="pill" id="crm-padStart">PAUSE<small>START</small></button></div>
+          <div class="faces"><button class="face fy" data-key="KeyE">Y<small>USE</small></button><button class="face fx" data-key="KeyX">X<small>BLASTER</small></button><button class="face fb" data-key="KeyZ">B<small>ATTACK</small></button><button class="face fa" data-key="Space">A<small>JUMP</small></button></div>
+          <div id="crm-basePad" aria-label="Base buttons"><button class="base bc" data-key="KeyE">C</button><button class="base bg" data-key="KeyX">G</button><button class="base bt" data-key="KeyZ">T</button><button class="base ba" data-key="Space">A</button><span class="pairs">A ↔ T · G ↔ C</span></div>
+        </div></div></div>
+      </div>
       <div id="smNarr" hidden><b id="smNarrN"></b><p id="smNarrT"></p><ol id="smNarrL" hidden></ol><div id="smNarrMore" hidden>▶ <span class="kb">PRESS ENTER OR TAP TO CONTINUE</span><span class="gpad">PRESS A TO CONTINUE</span></div></div>
       <!-- results -->
       <div class="menu res" id="results" hidden><div class="card"><h2 id="resT"></h2><div class="tower" id="towerRow"></div><p id="resP"></p><div class="mlist" id="resList" style="margin:0 auto"></div></div></div>

@@ -91,7 +91,7 @@
  #crm.touch #crm-line{font-size:4.6vw}
  #crm.touch #crm-next{font-size:2.4vw;padding:2vw 2.6vw;margin-top:2vw}
  #crm.touch #crm-toast{font-size:3.4vw;top:2vw;max-width:90%}
- #crm.touch #crm-hud{font-size:3vw;padding:1.4vw 2vw 4vw}
+ #crm.touch #crm-hud{font-size:2.4vw;white-space:nowrap;padding:1.4vw 2vw 4vw}
  #crm.touch #crm-rangerName{font-size:2.2vw}
  #crm.touch .crmOv{position:fixed;inset:0;z-index:30;padding:4vw 3vw;overflow:auto;place-items:start center}
  #crm.touch .crmPanel,#crm.touch .crmPanel.scan{width:100%;padding:4vw;border-width:.6vw;max-height:none}

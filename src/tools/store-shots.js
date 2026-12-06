@@ -51,11 +51,13 @@ const only = process.argv[3];
       await p.evaluate((ch) => { localStorage.setItem('or3story', JSON.stringify({ name: 'Player', period: '', ch, stage: 'b1', answers: [], losses: {}, done: false, pick: 'crispr' })); APP.toTitle(); SM.enter(); SM.el('smGo').click(); }, ch);
       await p.waitForTimeout(1200); for (let i = 0; i < 10 && await p.evaluate(() => SM.el('smPre').hidden); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(700); }
       await p.evaluate(() => SM.el('smPreGo').click());
-      let fr; for (let i = 0; i < 60; i++) { fr = p.frames().find((x) => x.url().includes('mission/index.html')); if (fr) { try { if (await fr.evaluate(() => typeof mode !== 'undefined' && mode !== 'loading' && !!world)) break; } catch (e) {} } await p.waitForTimeout(400); }
-      await p.waitForTimeout(1200); await fr.evaluate(() => { let n = 0; while (mode === 'dialog' && n++ < 60) { typing = null; nextLine(); } });
-      if (setup === 'pore') { await fr.evaluate(() => { const s = world.shooter; if (s.phase === 'card') s.def.begin(s); s.done = 7; s.toldMix = true; s.told2 = true; }); await p.waitForTimeout(9000); for (let k = 0; k < 3; k++) { await shot(`mission-pore-${k}`); await p.waitForTimeout(1300); } }
-      else { await fr.evaluate(() => { BOSSES.crispr.go('battle'); world.fin.d.ally = true; }); await p.waitForTimeout(1500);
-        for (let k = 0; k < 3; k++) { await fr.evaluate((k) => { keys.add('ArrowRight'); setTimeout(() => keys.delete('ArrowRight'), 300); if (k) taps.add(k === 1 ? 'KeyZ' : 'KeyX'); }, k); await p.waitForTimeout(450); await shot(`mission-mech-${k}`); } } }
+      // the mission runs inside the game now (no frame): its code is reached through CRM._probe
+      const M = (c) => p.evaluate((c) => CRM._probe(c), c);
+      for (let i = 0; i < 60; i++) { if (await p.evaluate(() => { try { return typeof CRM !== 'undefined' && !!CRM && !!CRM._probe("typeof world !== 'undefined' && !!world && mode !== 'idle'"); } catch (e) { return false; } })) break; await p.waitForTimeout(400); }
+      await p.waitForTimeout(1200); await M(`(() => { let n = 0; while (mode === 'dialog' && n++ < 60) { typing = null; nextLine(); } })()`);
+      if (setup === 'pore') { await M(`(() => { const s = world.shooter; if (s.phase === 'card') s.def.begin(s); s.done = 7; s.toldMix = true; s.told2 = true; })()`); await p.waitForTimeout(9000); for (let k = 0; k < 3; k++) { await shot(`mission-pore-${k}`); await p.waitForTimeout(1300); } }
+      else { await M(`(BOSSES.crispr.go('battle'), world.fin.d.ally = true)`); await p.waitForTimeout(1500);
+        for (let k = 0; k < 3; k++) { await M(`(keys.add('ArrowRight'), setTimeout(() => keys.delete('ArrowRight'), 300), ${k} && taps.add(${k} === 1 ? 'KeyZ' : 'KeyX'))`); await p.waitForTimeout(450); await shot(`mission-mech-${k}`); } } }
     // the Megaform question
     if (want('question')) { await load(); await p.evaluate(() => { localStorage.setItem('or3story', JSON.stringify({ name: 'Player', period: '', ch: 3, stage: 'b2', answers: [], losses: {}, done: false })); APP.toTitle(); SM.enter(); SM.el('smGo').click(); });
       for (let i = 0; i < 8 && !(await p.evaluate(() => APP.game && APP.game.phase === 'fight')); i++) { await p.waitForTimeout(900); await p.keyboard.press('Enter'); }

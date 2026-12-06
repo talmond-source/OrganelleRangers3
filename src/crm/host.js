@@ -49,13 +49,13 @@ tdRanger = function (x, y, face, frame, sc, alpha = 1) {
   const sh = world && world.shooter, art = TDART[ranger.id], p = sh && sh.p;
   if (!art || !p || ![SHOOTERS.mito, SHOOTERS.smoother, SHOOTERS.lysosome].includes(sh.def)) return plainTdRanger(x, y, face, frame, sc, alpha);
   // he faces the way he last moved; while spraying, the way he sprays; a punch lands left or right (the hit test is sideways)
-  if (p._lx !== undefined) { const dx = p.x - p._lx, dy = p.y - p._ly; if (Math.hypot(dx, dy) > .15) p._d = Math.abs(dx) > Math.abs(dy) * 1.1 ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'); }
+  if (p._lx !== undefined) { const dx = p.x - p._lx, dy = p.y - p._ly; if (Math.hypot(dx, dy) > .15) p._mv = clock; if (Math.hypot(dx, dy) > .15) p._d = Math.abs(dx) > Math.abs(dy) * 1.1 ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'); }
   p._lx = p.x; p._ly = p.y;
   let d = p._d || 'd';
   if (frame === 13 && p.dir) { const [vx, vy] = p.dir; d = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'r' : 'l') : (vy > 0 ? 'd' : 'u'); }
   const punch = frame >= 4 && frame <= 7; if (punch) d = face > 0 ? 'r' : 'l';
   const row = d === 'd' ? 0 : d === 'u' ? 1 : 2; let r = row, col;
-  if (frame === 13) { r = 3; col = row; } else if (frame === 11) { r = 3; col = 3; } else if (punch) col = 3; else if (frame === 0) col = 0; else col = [1, 0, 2, 0][Math.floor(p.walk || 0) % 4];
+  if (frame === 13) { r = 3; col = row; } else if (frame === 11) { r = 3; col = 3; } else if (punch) col = 3; else if (!(clock - (p._mv || -9) < .12)) col = 0; else col = [1, 0, 2, 0][Math.floor(p.walk || 0) % 4];   // walking while he is actually moving
   const k = sc * .62, g = ctx; g.fillStyle = '#03060c77'; g.beginPath(); g.ellipse(x, y + 1, 30 * sc, 8 * sc, 0, 0, 7); g.fill();
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.globalAlpha = alpha; g.translate(x, y); if (d === 'l') g.scale(-1, 1);
   g.drawImage(art, col * 160, r * 160, 160, 160, -80 * k, -150 * k, 160 * k, 160 * k); g.restore();
@@ -100,6 +100,7 @@ touchUI.on = null; setTouch(true);
 /* while someone talks or a panel is open the controls get out of the way; the base-pair and aiming missions are played by touching the picture */
 (() => { const sp = $('speech'), ov = $('overlay');
   const sync = () => { CRROOT.classList.toggle('talking', !sp.hidden || !ov.hidden); CRROOT.classList.toggle('bases', !!(world && world.shooter && world.shooter.def === ARCADE['dna:0']));
+    CRROOT.classList.toggle('panelTop', !!(world && (world.clash || (world.fin && /^type/.test(world.fin.phase)))));   // a question or letter panel fills the top: pop-ups drop to the bottom
     CRROOT.classList.toggle('wheel', !!(world && world.shooter && (world.shooter.phase === 'build' || [SHOOTERS.ribosome, SHOOTERS.mitosis, SHOOTERS.mito, SHOOTERS.smoother, SHOOTERS.lysosome, ARCADE['dna:0']].includes(world.shooter.def)))); };
   new MutationObserver(sync).observe(sp, { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['hidden'] }); setInterval(sync, 150); sync();
   sp.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); nextLine(); }); })();

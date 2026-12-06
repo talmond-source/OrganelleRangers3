@@ -119,4 +119,5 @@
  #crm.touch .crmOv{position:fixed;z-index:30;overflow:auto}
 }
 @media (orientation:landscape){#crm.touch.wheel #crm-dpad,#crm.touch.wheel .faces,#crm.touch.wheel .sh{display:none!important}}   /* missions played by touching the picture: sideways the buttons would cover it; upright they stay and work too (arrows move, B/A confirm and fire) */
+#crm.panelTop #crm-toast{top:auto;bottom:9cqw}
 /*PADART*/
